@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F8F1E4">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Mint 11">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
@@ -74,6 +78,13 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.15; letter
   background: var(--panel); color: var(--ink); font-weight: 600; cursor: pointer; transition: border-color .2s, color .2s;
 }
 .btn:hover { border-color: var(--gold-deep); color: var(--gold-dark); }
+.head-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: .4rem; }
+.btn svg { width: 16px; height: 16px; }
+body.masked :is(.sum .v, .sum .thb, .sum .small b, .row-btn .r, .totals .r, .lines .amt, .out .p, .out .meta, .ev p:not(:first-child), .sales .pr, .grade .stat) {
+  filter: blur(7px); user-select: none;
+}
+
 
 /* lock */
 .lock { display: grid; place-items: center; padding: 3rem 0 1rem; }
@@ -228,6 +239,8 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
   .totals .r { text-align: left; }
   .panel { padding: .3rem .5rem 1.6rem; }
   .kv div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .head-btns { width: 100%; }
+  .head-btns .btn { flex: 1; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
@@ -237,7 +250,7 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
     <header class="top">
       <nav class="site-nav" aria-label="Site">
         <a href="../../">Cards</a>
-        <a href="../">Money</a>
+        <a href="../" data-sibling>Money</a>
         <a href="./" aria-current="page">Tracker</a>
       </nav>
       <div class="head-row">
@@ -247,7 +260,7 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
           <p class="quiet" id="meta">Private. Unlock with the Money password to view.</p>
           <p class="quiet" id="rule" hidden></p>
         </div>
-        <button type="button" class="btn" id="lock-btn" hidden>Lock</button>
+        <div class="head-btns"><button type="button" class="btn" id="mask-btn" hidden aria-pressed="false" title="Blur all amounts on screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl-t">Hide amounts</span></button><button type="button" class="btn" id="lock-btn" hidden>Lock</button></div>
       </div>
     </header>
 
@@ -287,7 +300,7 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
   if (!/\/$|\.html$/.test(location.pathname)) { location.replace(location.pathname + "/" + location.search); return; }
 
   const DATA_URL = "tracker.enc.json";
-  const SS_KEY = "mint11.tracker.session";
+  const SS_KEY = "mint11-money-key-v1"; // shared by /money/ and /money/tracker/
   const $ = (id) => document.getElementById(id);
 
   // ---------- crypto: same scheme and flow as /money/ (PBKDF2-SHA256 -> AES-256-GCM) ----------
@@ -300,22 +313,31 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
     if (enc.v !== 1 || enc.kdf !== "PBKDF2-SHA256") throw new Error("Unsupported data format.");
     return enc;
   }
-  async function deriveRawKey(enc, password) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: b64d(enc.salt_b64), iterations: enc.iter }, base, 256);
-    return new Uint8Array(bits);
+  // One unlock for /money/ and /money/tracker/: both blobs share the same salt and iteration
+  // count, so one derived AES-256-GCM key opens both. Only that key (never the password or the
+  // data) is kept, in sessionStorage (this tab only), with the salt/iter it was derived for.
+  async function deriveKey(enc, password) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64d(enc.salt_b64), iterations: enc.iter },
+      base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
   }
-  async function decryptWithRaw(enc, raw) {
-    const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+  async function decryptWith(enc, key) {
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(enc.iv_b64) }, key, b64d(enc.ct_b64));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-  // Tab-only session key (never the password or the data), bound to this file's salt.
   const ss = {
-    get() { try { return JSON.parse(sessionStorage.getItem(SS_KEY) || "null"); } catch { return null; } },
-    set(v) { try { sessionStorage.setItem(SS_KEY, JSON.stringify(v)); } catch { /* memory only */ } },
+    get() { try { const v = JSON.parse(sessionStorage.getItem(SS_KEY) || "null"); return v && v.key_b64 ? v : null; } catch { return null; } },
+    async save(enc, key) {
+      try {
+        const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
+        sessionStorage.setItem(SS_KEY, JSON.stringify({ key_b64: b64e(raw), salt_b64: enc.salt_b64, iter: enc.iter }));
+        raw.fill(0);
+      } catch { /* private mode: this page only */ }
+    },
+    load(s) { return crypto.subtle.importKey("raw", b64d(s.key_b64), { name: "AES-GCM" }, false, ["decrypt"]); },
     clear() { try { sessionStorage.removeItem(SS_KEY); } catch { /* ignore */ } },
   };
+  try { sessionStorage.removeItem("mint11.money.session"); sessionStorage.removeItem("mint11.tracker.session"); } catch { /* ignore */ }
 
   // ---------- formatting ----------
   const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -578,47 +600,70 @@ footer { margin-top: 2rem; color: var(--muted); font-size: .8rem; }
   function showError(msg) { $("err").textContent = msg; $("err").hidden = !msg; }
   function showUnlocked(D) {
     render(D);
-    $("lock-view").hidden = true; $("app").hidden = false; $("lock-btn").hidden = false;
+    $("lock-view").hidden = true; $("app").hidden = false; $("lock-btn").hidden = false; $("mask-btn").hidden = false; armIdle();
     requestAnimationFrame(() => requestAnimationFrame(() => $("app").classList.add("shown")));
   }
-  function lock() {
+  function lock(auto) {
+    clearTimeout(idleTimer); idleTimer = null; setMasked(false); $("mask-btn").hidden = true;
     ss.clear(); state = null;
     $("app").classList.remove("shown"); $("app").hidden = true; $("lock-btn").hidden = true; $("lock-view").hidden = false;
     for (const id of ["summary", "list", "notes"]) $(id).textContent = "";
     $("notes-sec").hidden = true; $("rule").hidden = true; $("rule").textContent = "";
     $("title").textContent = "Owned cards tracker"; $("meta").textContent = "Private. Unlock with the Money password to view.";
-    $("pw").value = ""; showError(""); $("pw").focus();
+    $("pw").value = ""; showError(""); if (auto !== true) $("pw").focus();
   }
   async function unlock(password) {
     if (!window.crypto || !crypto.subtle) { showError("This page needs a secure (https) connection to decrypt."); return; }
     setBusy(true, "Deriving key… (this takes a second)"); showError("");
-    let raw;
     try {
       const enc = await fetchEnc();
-      raw = await deriveRawKey(enc, password);
+      const key = await deriveKey(enc, password);
       setBusy(true, "Decrypting…");
       let D;
-      try { D = await decryptWithRaw(enc, raw); }
+      try { D = await decryptWith(enc, key); }
       catch { showError("Wrong password. Try again."); return; }
-      ss.set({ salt: enc.salt_b64, k: b64e(raw) });
+      await ss.save(enc, key);
       $("pw").value = "";
       showUnlocked(D);
     } catch (err) {
       showError(err && err.message ? err.message : "Could not unlock.");
-    } finally { if (raw) raw.fill(0); setBusy(false); }
+    } finally { setBusy(false); }
   }
   async function resume() {
     const sess = ss.get();
-    if (!sess || !sess.k || !window.crypto || !crypto.subtle) return;
+    if (!sess || !window.crypto || !crypto.subtle) return;
     setBusy(true, "Unlocking…");
     try {
       const enc = await fetchEnc();
-      if (enc.salt_b64 !== sess.salt) { ss.clear(); showError("The data was updated. Enter the password again."); return; }
-      showUnlocked(await decryptWithRaw(enc, b64d(sess.k)));
+      if (enc.salt_b64 !== sess.salt_b64 || enc.iter !== sess.iter) { ss.clear(); showError("The data was updated. Enter the password again."); return; }
+      showUnlocked(await decryptWith(enc, await ss.load(sess)));
     } catch { ss.clear(); } finally { setBusy(false); }
   }
   $("unlock-form").addEventListener("submit", (ev) => { ev.preventDefault(); if (busy) return; const pw = $("pw").value; if (pw) unlock(pw); });
-  $("lock-btn").addEventListener("click", lock);
+
+  // ---------- auto-lock (15 min idle, or when the tab is hidden / left) ----------
+  const IDLE_MS = 15 * 60 * 1000;
+  let idleTimer = null, toSibling = false;
+  const isOpen = () => !$("app").hidden;
+  function armIdle() { clearTimeout(idleTimer); idleTimer = isOpen() ? setTimeout(() => lock(true), IDLE_MS) : null; }
+  for (const t of ["pointerdown", "keydown", "touchstart", "scroll"]) addEventListener(t, () => { if (isOpen()) armIdle(); }, { passive: true, capture: true });
+  // Following the Money <-> Tracker link keeps the tab key (that is the single unlock);
+  // any other way of hiding or leaving the page locks it and deletes the key.
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest && ev.target.closest("a[data-sibling]")) { toSibling = true; setTimeout(() => { toSibling = false; }, 4000); }
+  }, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !toSibling && (isOpen() || ss.get())) lock(true); });
+  addEventListener("pagehide", () => { if (!toSibling) lock(true); });
+  addEventListener("pageshow", (ev) => { if (ev.persisted && isOpen() && !ss.get()) lock(true); });
+
+  // ---------- hide amounts (tap to blur / reveal; in memory only) ----------
+  function setMasked(on) {
+    document.body.classList.toggle("masked", on);
+    const b = $("mask-btn"); b.setAttribute("aria-pressed", String(on));
+    b.querySelector(".lbl-t").textContent = on ? "Show amounts" : "Hide amounts";
+  }
+  $("mask-btn").addEventListener("click", () => setMasked(!document.body.classList.contains("masked")));
+  $("lock-btn").addEventListener("click", () => lock());
   resume();
 })();
 </script>

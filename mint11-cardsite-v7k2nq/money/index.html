@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F8F1E4">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Mint 11">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
@@ -83,6 +87,11 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; }
 }
 .btn:hover { border-color: var(--gold-deep); color: var(--gold-dark); }
 .btn:active { transform: translateY(1px); }
+.head-btns { display: flex; gap: .5rem; flex-wrap: wrap; }
+body.masked :is(.tile .v, .tile .s, .meter-cap, td.num, .pill, .hl .amt, .hbar .pl, .legend-list .am, #donut svg text, #donut-sub, #sold-sub, #mon-total, #mon-sub, .trend-v, .trend-d, #trend svg text) {
+  filter: blur(7px); user-select: none;
+}
+
 .btn svg { width: 16px; height: 16px; }
 
 /* ---------- unlock ---------- */
@@ -206,6 +215,17 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 600; }
 .months svg:hover .bar:not(:hover) { opacity: .6; }
 .axis { font-size: 11px; fill: var(--muted); }
 
+/* trend */
+.trend svg { width: 100%; height: auto; display: block; overflow: visible; }
+.trend .dot { cursor: pointer; }
+.trend-legend { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.trend-legend li { border: 1px solid var(--champagne); border-radius: 12px; background: var(--cream-3); padding: .5rem .65rem; min-width: 0; }
+.trend-legend .tk { display: flex; align-items: center; gap: .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.trend-legend .tk i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.trend-legend .trend-v { display: block; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trend-legend .trend-d { display: block; font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .trend-legend { grid-template-columns: minmax(0, 1fr); } .trend-legend li { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; } .trend-legend .trend-v { margin: 0; } }
+
 /* winners / losers */
 .podium { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
 .podium h3 { margin: 0 0 .5rem; font-size: 1.05rem; display: flex; align-items: center; gap: .4rem; }
@@ -322,7 +342,7 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
   .donut-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .legend-list { width: 100%; }
   .head-row > div:last-child { width: 100%; }
-  #lock-btn { width: 100%; justify-content: center; }
+  .head-btns #lock-btn, .head-btns #mask-btn { flex: 1; justify-content: center; }
   /* held inventory as stacked cards */
   .tools select { display: block; flex: 1 1 140px; }
   .inv .scroll { max-height: none; overflow: visible; border: 0; background: transparent; }
@@ -358,7 +378,7 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
       <nav class="site-nav" aria-label="Site">
         <a href="../">Cards</a>
         <a href="./" aria-current="page">Money</a>
-        <a href="tracker/">Tracker</a>
+        <a href="tracker/" data-sibling>Tracker</a>
       </nav>
       <div class="head-row">
         <div>
@@ -366,7 +386,7 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
           <h1>Money</h1>
           <p class="updated" id="generated">Private. Unlock with the password to view.</p>
         </div>
-        <div><button type="button" class="btn" id="lock-btn" hidden>
+        <div class="head-btns"><button type="button" class="btn" id="mask-btn" hidden aria-pressed="false" title="Blur all amounts on screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl-t">Hide amounts</span></button><button type="button" class="btn" id="lock-btn" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
           Lock</button></div>
       </div>
@@ -405,6 +425,13 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
 
     <main id="app" hidden>
       <section aria-label="Overview" class="tiles" id="tiles"></section>
+
+      <section class="panel trend" aria-labelledby="trend-h" id="trend-sec" hidden>
+        <div class="section-title"><h2 id="trend-h">Trend</h2><span class="sub" id="trend-days" style="margin:0"></span></div>
+        <p class="sub" id="trend-sub"></p>
+        <div id="trend"></div>
+        <ul class="trend-legend" id="trend-legend"></ul>
+      </section>
 
       <section class="panel" aria-labelledby="hl-h">
         <div class="section-title"><h2 id="hl-h">Winners &amp; losers</h2></div>
@@ -471,7 +498,7 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
   }
 
   const DATA_URL = "../data/money.enc.json";
-  const SS_KEY = "mint11.money.session";
+  const SS_KEY = "mint11-money-key-v1"; // shared by /money/ and /money/tracker/
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -486,25 +513,31 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
     if (enc.v !== 1 || enc.kdf !== "PBKDF2-SHA256") throw new Error("Unsupported data format.");
     return enc;
   }
-  async function deriveRawKey(enc, password) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: b64d(enc.salt_b64), iterations: enc.iter }, base, 256);
-    return new Uint8Array(bits);
+  // One unlock for /money/ and /money/tracker/: both blobs share the same salt and iteration
+  // count, so one derived AES-256-GCM key opens both. Only that key (never the password or the
+  // data) is kept, in sessionStorage (this tab only), with the salt/iter it was derived for.
+  async function deriveKey(enc, password) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b64d(enc.salt_b64), iterations: enc.iter },
+      base, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
   }
-  async function decryptWithRaw(enc, raw) {
-    const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+  async function decryptWith(enc, key) {
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(enc.iv_b64) }, key, b64d(enc.ct_b64));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-
-  // Session: keep the derived AES key (not the password, not the data) for this tab only.
-  // It is bound to the file's salt, so a re-encrypted money.enc.json asks for the password again.
   const ss = {
-    get() { try { return JSON.parse(sessionStorage.getItem(SS_KEY) || "null"); } catch { return null; } },
-    set(v) { try { sessionStorage.setItem(SS_KEY, JSON.stringify(v)); } catch { /* private mode: memory only */ } },
+    get() { try { const v = JSON.parse(sessionStorage.getItem(SS_KEY) || "null"); return v && v.key_b64 ? v : null; } catch { return null; } },
+    async save(enc, key) {
+      try {
+        const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
+        sessionStorage.setItem(SS_KEY, JSON.stringify({ key_b64: b64e(raw), salt_b64: enc.salt_b64, iter: enc.iter }));
+        raw.fill(0);
+      } catch { /* private mode: this page only */ }
+    },
+    load(s) { return crypto.subtle.importKey("raw", b64d(s.key_b64), { name: "AES-GCM" }, false, ["decrypt"]); },
     clear() { try { sessionStorage.removeItem(SS_KEY); } catch { /* ignore */ } },
   };
+  try { sessionStorage.removeItem("mint11.money.session"); sessionStorage.removeItem("mint11.tracker.session"); } catch { /* ignore */ }
 
   // ---------- formatting ----------
   const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -551,7 +584,7 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
   const tip = $("tip");
   let tipOwner = null;
   function showTip(el, x, y) {
-    tip.textContent = el.dataset.tip || "";
+    tip.textContent = document.body.classList.contains("masked") ? "Amounts hidden" : (el.dataset.tip || "");
     tip.classList.add("on");
     const w = tip.offsetWidth, h = tip.offsetHeight;
     let left = x + 12, top = y - h - 12;
@@ -756,11 +789,55 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
         d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }) + " Asia/Bangkok (ICT)");
     }
     renderTiles(D, s);
+    renderTrend(data.history);
     renderHighlights(D);
     renderDonut(D);
     renderBars(D);
     renderMonths(D);
     renderTables(D);
+  }
+
+  // Trend from the encrypted payload's history only (one entry per real Asia/Bangkok day).
+  // Nothing is interpolated or recomputed: one day shows as one point per series.
+  const TREND = [
+    { k: "held_value", label: "Held value", color: "#D9A12E" },
+    { k: "net_cash", label: "Net cash", color: "#7C6BA3" },
+    { k: "realized", label: "Realized", color: "#3E8456" },
+  ];
+  const dayTxt = (d) => { const t = new Date(d + "T00:00:00Z"); return isNaN(t) ? d : t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+  function renderTrend(history) {
+    const H = (Array.isArray(history) ? history : [])
+      .filter((h) => h && typeof h.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h.date) && TREND.some((t) => isNum(h[t.k])))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    $("trend-sec").hidden = !H.length;
+    if (!H.length) return;
+    const n = H.length, first = H[0], last = H[n - 1];
+    $("trend-days").textContent = n === 1 ? "1 day so far" : `${n} days`;
+    $("trend-sub").textContent = n === 1
+      ? `${dayTxt(last.date)} is the only day recorded so far. A line appears once a second day is added.`
+      : `${dayTxt(first.date)} – ${dayTxt(last.date)}, one point per recorded day.`;
+    const vals = H.flatMap((h) => TREND.map((t) => h[t.k]).filter(isNum));
+    const maxV = Math.max(0, ...vals), minV = Math.min(0, ...vals), span = (maxV - minV) || 1;
+    const W = 360, Ht = 170, padL = 50, padR = 14, padT = 12, padB = 26;
+    const x = (i) => n === 1 ? padL + (W - padL - padR) / 2 : padL + (i / (n - 1)) * (W - padL - padR);
+    const y = (v) => padT + ((maxV - v) / span) * (Ht - padT - padB);
+    let svg = [maxV, minV].filter((v, i, a) => a.indexOf(v) === i)
+      .map((t) => `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="#EAD7B4" stroke-dasharray="3 4"/><text class="axis" x="${padL - 6}" y="${y(t) + 4}" text-anchor="end">${esc(usdK.format(t))}</text>`).join("");
+    svg += `<line x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}" stroke="#D9A12E" stroke-width="1.1"/>`;
+    TREND.forEach((t, ti) => {
+      const nudge = n === 1 ? (ti - 1) * 16 : 0; // one day: keep the three dots side by side, not stacked
+      const pts = H.map((h, i) => isNum(h[t.k]) ? [x(i) + nudge, y(h[t.k]), h] : null).filter(Boolean);
+      if (pts.length > 1) svg += `<path d="${pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ")}" fill="none" stroke="${t.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      for (const [cx, cy, h] of pts) svg += `<circle class="dot" tabindex="0" cx="${cx}" cy="${cy}" r="${n === 1 ? 6 : 4}" fill="${t.color}" stroke="#FFF8EE" stroke-width="2" data-tip="${esc(`${t.label} · ${dayTxt(h.date)}\n${t.k === "held_value" ? money(h[t.k]) : signed(h[t.k])}`)}"/>`;
+    });
+    const xl = n === 1 ? [[x(0), "middle", last.date]] : [[x(0), "start", first.date], [x(n - 1), "end", last.date]];
+    svg += xl.map(([cx, a, d]) => `<text class="axis" x="${cx}" y="${Ht - 6}" text-anchor="${a}">${esc(dayTxt(d))}</text>`).join("");
+    $("trend").innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="Held value, net cash and realized profit by day">${svg}</svg>`;
+    $("trend-legend").innerHTML = TREND.map((t) => {
+      const v = last[t.k], f = first[t.k];
+      const delta = n > 1 && isNum(v) && isNum(f) ? `${signed(v - f)} since ${dayTxt(first.date)}` : dayTxt(last.date);
+      return `<li><span class="tk"><i style="background:${t.color}"></i>${esc(t.label)}</span><span><span class="trend-v ${t.k === "held_value" ? "" : cls(v)}">${isNum(v) ? (t.k === "held_value" ? money(v) : signed(v)) : "—"}</span><span class="trend-d">${esc(delta)}</span></span></li>`;
+    }).join("");
   }
 
   function renderTiles(D, s) {
@@ -965,50 +1042,50 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
     render(data);
     const go = () => {
       $("lock-view").hidden = true; $("lock-view").classList.remove("leaving");
-      $("app").hidden = false; $("lock-btn").hidden = false;
+      $("app").hidden = false; $("lock-btn").hidden = false; $("mask-btn").hidden = false; armIdle();
       requestAnimationFrame(() => requestAnimationFrame(() => $("app").classList.add("shown")));
     };
     if (animate && !reduceMotion) { $("lock-view").classList.add("leaving"); setTimeout(go, 330); } else go();
   }
-  function lock() {
+  function lock(auto) {
+    clearTimeout(idleTimer); idleTimer = null; setMasked(false); $("mask-btn").hidden = true;
     ss.clear(); hideTip();
     $("app").classList.remove("shown"); $("app").hidden = true; $("lock-btn").hidden = true; $("lock-view").hidden = false;
-    for (const id of ["tiles", "inv", "sold", "txn", "inv-sub", "sold-sub", "txn-sub", "winners", "losers", "donut", "donut-legend", "hbars", "months", "loc-chips", "mon-sub", "mon-total", "donut-sub"]) $(id).textContent = "";
+    for (const id of ["tiles", "inv", "sold", "txn", "inv-sub", "sold-sub", "txn-sub", "winners", "losers", "donut", "donut-legend", "hbars", "months", "loc-chips", "mon-sub", "mon-total", "donut-sub", "trend", "trend-legend", "trend-sub", "trend-days"]) $(id).textContent = "";
+    $("trend-sec").hidden = true;
     $("generated").textContent = "Private. Unlock with the password to view.";
-    $("pw").value = ""; showError(""); $("pw").focus();
+    $("pw").value = ""; showError(""); if (auto !== true) $("pw").focus();
   }
 
   async function unlock(password) {
     if (!window.crypto || !crypto.subtle) { showError("This page needs a secure (https) connection to decrypt."); return; }
     setBusy(true, "Deriving key… (this takes a second)"); showError("");
-    let raw;
     try {
       const enc = await fetchEnc();
-      raw = await deriveRawKey(enc, password);
+      const key = await deriveKey(enc, password);
       setBusy(true, "Decrypting…");
       let data;
-      try { data = await decryptWithRaw(enc, raw); }
+      try { data = await decryptWith(enc, key); }
       catch { showError("Wrong password. Try again."); setBusy(false); $("pw").select(); return; }
-      ss.set({ salt: enc.salt_b64, k: b64e(raw) });
+      await ss.save(enc, key);
       $("pw").value = "";
       setBusy(false);
       showUnlocked(data, true);
     } catch (err) {
       showError(err && err.message ? err.message : "Could not unlock.");
     } finally {
-      if (raw) raw.fill(0);
       setBusy(false);
     }
   }
 
   async function resume() {
     const sess = ss.get();
-    if (!sess || !sess.k || !window.crypto || !crypto.subtle) return;
+    if (!sess || !window.crypto || !crypto.subtle) return;
     setBusy(true, "Unlocking…");
     try {
       const enc = await fetchEnc();
-      if (enc.salt_b64 !== sess.salt) { ss.clear(); showError("The data was updated. Enter the password again."); return; }
-      showUnlocked(await decryptWithRaw(enc, b64d(sess.k)), false);
+      if (enc.salt_b64 !== sess.salt_b64 || enc.iter !== sess.iter) { ss.clear(); showError("The data was updated. Enter the password again."); return; }
+      showUnlocked(await decryptWith(enc, await ss.load(sess)), false);
     } catch {
       ss.clear();
     } finally { setBusy(false); }
@@ -1020,7 +1097,30 @@ td.notes > div { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; 
     const pw = $("pw").value;
     if (pw) unlock(pw);
   });
-  $("lock-btn").addEventListener("click", lock);
+
+  // ---------- auto-lock (15 min idle, or when the tab is hidden / left) ----------
+  const IDLE_MS = 15 * 60 * 1000;
+  let idleTimer = null, toSibling = false;
+  const isOpen = () => !$("app").hidden;
+  function armIdle() { clearTimeout(idleTimer); idleTimer = isOpen() ? setTimeout(() => lock(true), IDLE_MS) : null; }
+  for (const t of ["pointerdown", "keydown", "touchstart", "scroll"]) addEventListener(t, () => { if (isOpen()) armIdle(); }, { passive: true, capture: true });
+  // Following the Money <-> Tracker link keeps the tab key (that is the single unlock);
+  // any other way of hiding or leaving the page locks it and deletes the key.
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest && ev.target.closest("a[data-sibling]")) { toSibling = true; setTimeout(() => { toSibling = false; }, 4000); }
+  }, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !toSibling && (isOpen() || ss.get())) lock(true); });
+  addEventListener("pagehide", () => { if (!toSibling) lock(true); });
+  addEventListener("pageshow", (ev) => { if (ev.persisted && isOpen() && !ss.get()) lock(true); });
+
+  // ---------- hide amounts (tap to blur / reveal; in memory only) ----------
+  function setMasked(on) {
+    document.body.classList.toggle("masked", on);
+    const b = $("mask-btn"); b.setAttribute("aria-pressed", String(on));
+    b.querySelector(".lbl-t").textContent = on ? "Show amounts" : "Hide amounts";
+  }
+  $("mask-btn").addEventListener("click", () => setMasked(!document.body.classList.contains("masked")));
+  $("lock-btn").addEventListener("click", () => lock());
   resume();
 })();
 </script>
