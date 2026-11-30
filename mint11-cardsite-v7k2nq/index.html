@@ -203,6 +203,7 @@ a { color: var(--ink); }
   font-family: Palatino, "Palatino Linotype", "Iowan Old Style", serif;
 }
 .card-meta {
+  overflow-wrap: anywhere; /* 30 Nov 2026: long lock hashes in Verified text caused 146 px sideways scroll at 390 px */
   margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
@@ -966,7 +967,7 @@ dialog.lightbox::backdrop { background: rgb(12 7 26 / 0.88); }
       <nav class="site-nav" aria-label="Site"><a href="./" aria-current="page">Cards</a> <a href="money/">Money</a></nav>
       <p class="eyebrow">Mint 11 Hobby Hub</p>
       <h1>Mint 11 – Verified Cards</h1>
-      <p class="updated">Last updated 30 Nov 2026, 13:43 Asia/Bangkok (ICT)</p>
+      <p class="updated">Last updated 30 Nov 2026, 14:09 Asia/Bangkok (ICT)</p>
       <div class="counts" aria-label="Counts by status">
         <span>13 cards</span>
         <span>2 Worth a bid</span>
