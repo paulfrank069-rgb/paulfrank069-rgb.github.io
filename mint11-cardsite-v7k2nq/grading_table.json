@@ -1,5 +1,5 @@
 {
-  "generated_at": "30 Nov 2026, 22:27 Asia/Bangkok (ICT)",
+  "generated_at": "1 Dec 2026, 00:10 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -239,6 +239,28 @@
       "meaning": "Holder or slab artifact, not charged to the card"
     }
   ],
+  "sections": [
+    {
+      "id": "l1",
+      "title": "Lane 1 · TAG flip",
+      "count": 5
+    },
+    {
+      "id": "l2",
+      "title": "Lane 2+6 · CGC regrade",
+      "count": 6
+    },
+    {
+      "id": "l35",
+      "title": "Lane 3+5 · Gap & crossover",
+      "count": 5
+    },
+    {
+      "id": "rh",
+      "title": "Regrade Hunter",
+      "count": 1
+    }
+  ],
   "coverage_summary": {
     "cards": 17,
     "all_four_subgrades": 0,
@@ -255,6 +277,8 @@
       "status": "OWNED",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
       "name": "Gym Challenge 1st Holo Rocket's Mewtwo #14",
       "title": "2000 Gym Challenge 1st Edition Holo Rocket's Mewtwo #14",
       "href": "#rockets-mewtwo-14-gymchallenge1st-psa9-l1",
@@ -298,6 +322,8 @@
       "status": "PASS",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
       "name": "Neo Genesis 1st Holo Jumpluff #7",
       "title": "2000 Pokemon Neo Genesis 1st Edition Holo Jumpluff #7",
       "href": "#jumpluff-7-neogenesis1st-psa9-l1",
@@ -347,6 +373,8 @@
       "status": "WATCH",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
       "name": "Skyridge Holo Crystal Celebi #145",
       "title": "2003 Skyridge Holo Crystal Celebi #145",
       "href": "#celebi-145-skyridge-psa9-l1",
@@ -388,55 +416,12 @@
       }
     },
     {
-      "id": "rayquaza-emerald9-rh-psa9-l1",
-      "status": "WATCH",
-      "lane": "1",
-      "lane_label": "Lane 1 · TAG Flip",
-      "name": "EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "title": "2005 Pokemon EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "href": "#rayquaza-emerald9-rh-psa9-l1",
-      "price": "$2,700",
-      "price_kind": "bid",
-      "current_grade": "PSA 9",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": "TAG 9*",
-      "notes": [
-        "FCENT",
-        "BEB.U",
-        "HOLSURF",
-        "EST",
-        "SINGLE"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 973.2,
-        "crnr": 995.0,
-        "edge": 990.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=3.20 from F:L/R 3.20, F:T/B 1.50, B:L/R 2.50, B:T/B 0.70; B(w)=973.2",
-        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
-        "edge": "Front edges clean; back-face uncertain -5.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "[score] Lane 1 → TAG. Shown score is the lower of lane 959 / CT 967.9; 959 sits in the 900–959 TAG 9 band (GRADING_METHOD §5). Borderline: CT 967.9 is in 964–969 (TAG 10 possible), back bottom edge specks uncertain → '*'.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "skarmory-neo-genesis",
       "status": "FAIL",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
       "name": "Neo Genesis 1st Ed Skarmory #13",
       "title": "Neo Genesis 1st Ed Skarmory #13",
       "href": "#skarmory-neo-genesis",
@@ -481,6 +466,8 @@
       "status": "WATCH",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
       "name": "Skyridge Holo Charizard #146 (Crystal Type)",
       "title": "2003 Skyridge Holo Charizard #146 (Crystal Type)",
       "href": "#charizard-146-skyridge-psa9-l1",
@@ -526,6 +513,8 @@
       "status": "WATCH",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "EX Dragon Frontiers Gold Star Holo Mew #101",
       "title": "2006 EX Dragon Frontiers Gold Star Holo Mew #101",
       "href": "#mew-101-gold-star-psa8-l2",
@@ -572,6 +561,8 @@
       "status": "PASS",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "Expedition Holo Mew #19",
       "title": "2002 Pokemon Expedition Holo Mew #19",
       "href": "#mew-19-expedition-psa8-l2",
@@ -617,6 +608,8 @@
       "status": "OWNED",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "Team Rocket 1st Holo Dark Charizard #4 (BN)",
       "title": "2000 Team Rocket 1st Edition Holo Dark Charizard #4",
       "href": "#dark-charizard-4-1st-ed-psa8-l2-buynow",
@@ -661,6 +654,8 @@
       "status": "OWNED",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "Team Rocket 1st Holo Dark Charizard #4 (auction)",
       "title": "2000 Team Rocket 1st Edition Holo Dark Charizard #4",
       "href": "#dark-charizard-4-1st-ed-psa8-l2-auction",
@@ -706,6 +701,8 @@
       "status": "OWNED",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "Neo Genesis Holo Lugia #9",
       "title": "2000 Neo Genesis Holo Lugia #9",
       "href": "#lugia-9-neogenesis-psa8-l2-buynow",
@@ -752,6 +749,8 @@
       "status": "WATCH",
       "lane": "2",
       "lane_label": "Lane 2R · CGC → PSA (Lane 2+6)",
+      "section": "l2",
+      "section_title": "Lane 2+6 · CGC regrade",
       "name": "Call of Legends Shiny Lugia #SL7",
       "title": "2011 Call of Legends Shiny Lugia #SL7",
       "href": "#lugia-sl7-calloflegends-cgc85-l2r",
@@ -795,6 +794,8 @@
       "status": "OWNED",
       "lane": "5",
       "lane_label": "Lane 5 · Crossover to PSA 10 · No Pristine sale in 30 days",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
       "name": "Neo Genesis 1st Holo Heracross #6",
       "title": "2000 Neo Genesis 1st Edition Holo Heracross #6",
       "href": "#heracross-neo1st-6-pri",
@@ -837,6 +838,8 @@
       "status": "WATCH",
       "lane": "5",
       "lane_label": "CGC Pristine 10 → PSA 10 crossover",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
       "name": "Expedition Holo Cloyster #8",
       "title": "2002 Pokemon Expedition Holo Cloyster #8",
       "href": "#cloyster8-expedition-pri",
@@ -884,6 +887,8 @@
       "status": "WATCH",
       "lane": "5",
       "lane_label": "CGC Pristine 10 → PSA 10 crossover",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
       "name": "Expedition Holo Kingler #15",
       "title": "2002 Pokemon Expedition Holo Kingler #15",
       "href": "#kingler15-expedition-pri",
@@ -931,6 +936,8 @@
       "status": "WATCH",
       "lane": "5",
       "lane_label": "Lane 5 · Crossover to PSA 10",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
       "name": "Fossil 1st Prerelease Holo Aerodactyl #1 (Cosmos)",
       "title": "1999 Fossil 1st Edition Prerelease Holo Aerodactyl #1 (Cosmos)",
       "href": "#aerodactyl-fossil1st-prerelease-1-pri",
@@ -977,6 +984,8 @@
       "status": "WATCH",
       "lane": "5",
       "lane_label": "Lane 5 · Crossover to PSA 10",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
       "name": "Skyridge Holo Alakazam #H1",
       "title": "2003 Skyridge Holo Alakazam #H1",
       "href": "#alakazam-skyridge-h1-pri",
@@ -1015,6 +1024,53 @@
         "edge": "Full 8-edge call at 10× from the same bounds. All eight faces even at 25/50/75. Faint pale ticks are compression or glare, not charged.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "[score] Lane 5 → PSA. Shown score is the lower of lane 862.9 / CT 955.8; below the 950 line (back-corner rim flecks; P10X) → PSA 9. CT 955.8 just over 950 → borderline '*'.",
+        "price": "Parsed current bid from price_bid."
+      }
+    },
+    {
+      "id": "rayquaza-emerald9-rh-psa9-l1",
+      "status": "WATCH",
+      "lane": "1",
+      "lane_label": "Lane 1 · TAG Flip",
+      "section": "rh",
+      "section_title": "Regrade Hunter",
+      "name": "EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
+      "title": "2005 Pokemon EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
+      "href": "#rayquaza-emerald9-rh-psa9-l1",
+      "price": "$2,700",
+      "price_kind": "bid",
+      "current_grade": "PSA 9",
+      "cntr": "10",
+      "crnr": "10",
+      "edge": "10",
+      "surf": null,
+      "guess": "TAG 9*",
+      "notes": [
+        "FCENT",
+        "BEB.U",
+        "HOLSURF",
+        "EST",
+        "SINGLE"
+      ],
+      "coverage": {
+        "cntr": true,
+        "crnr": true,
+        "edge": true,
+        "surf": false,
+        "guess": true
+      },
+      "tag_scores": {
+        "cntr": 973.2,
+        "crnr": 995.0,
+        "edge": 990.0,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "w=3.20 from F:L/R 3.20, F:T/B 1.50, B:L/R 2.50, B:T/B 0.70; B(w)=973.2",
+        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
+        "edge": "Front edges clean; back-face uncertain -5.",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "[score] Lane 1 → TAG. Shown score is the lower of lane 959 / CT 967.9; 959 sits in the 900–959 TAG 9 band (GRADING_METHOD §5). Borderline: CT 967.9 is in 964–969 (TAG 10 possible), back bottom edge specks uncertain → '*'.",
         "price": "Parsed current bid from price_bid."
       }
     }
