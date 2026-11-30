@@ -1,5 +1,5 @@
 {
-  "generated_at": "30 Nov 2026, 21:08 Asia/Bangkok (ICT)",
+  "generated_at": "30 Nov 2026, 22:27 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -247,7 +247,7 @@
     "crnr": 13,
     "edge": 14,
     "surf": 0,
-    "guess": 9
+    "guess": 17
   },
   "cards": [
     {
@@ -388,6 +388,95 @@
       }
     },
     {
+      "id": "rayquaza-emerald9-rh-psa9-l1",
+      "status": "WATCH",
+      "lane": "1",
+      "lane_label": "Lane 1 · TAG Flip",
+      "name": "EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
+      "title": "2005 Pokemon EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
+      "href": "#rayquaza-emerald9-rh-psa9-l1",
+      "price": "$2,700",
+      "price_kind": "bid",
+      "current_grade": "PSA 9",
+      "cntr": "10",
+      "crnr": "10",
+      "edge": "10",
+      "surf": null,
+      "guess": "TAG 9*",
+      "notes": [
+        "FCENT",
+        "BEB.U",
+        "HOLSURF",
+        "EST",
+        "SINGLE"
+      ],
+      "coverage": {
+        "cntr": true,
+        "crnr": true,
+        "edge": true,
+        "surf": false,
+        "guess": true
+      },
+      "tag_scores": {
+        "cntr": 973.2,
+        "crnr": 995.0,
+        "edge": 990.0,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "w=3.20 from F:L/R 3.20, F:T/B 1.50, B:L/R 2.50, B:T/B 0.70; B(w)=973.2",
+        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
+        "edge": "Front edges clean; back-face uncertain -5.",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "[score] Lane 1 → TAG. Shown score is the lower of lane 959 / CT 967.9; 959 sits in the 900–959 TAG 9 band (GRADING_METHOD §5). Borderline: CT 967.9 is in 964–969 (TAG 10 possible), back bottom edge specks uncertain → '*'.",
+        "price": "Parsed current bid from price_bid."
+      }
+    },
+    {
+      "id": "skarmory-neo-genesis",
+      "status": "FAIL",
+      "lane": "1",
+      "lane_label": "Lane 1 · TAG Flip",
+      "name": "Neo Genesis 1st Ed Skarmory #13",
+      "title": "Neo Genesis 1st Ed Skarmory #13",
+      "href": "#skarmory-neo-genesis",
+      "price": "$1,250",
+      "price_kind": "BN",
+      "current_grade": "PSA 9",
+      "cntr": "10",
+      "crnr": null,
+      "edge": "10",
+      "surf": null,
+      "guess": "TAG 9*",
+      "notes": [
+        "SOFT",
+        "FER.U",
+        "HOLSURF",
+        "EST"
+      ],
+      "coverage": {
+        "cntr": true,
+        "crnr": false,
+        "edge": true,
+        "surf": false,
+        "guess": true
+      },
+      "tag_scores": {
+        "cntr": 991.5,
+        "crnr": null,
+        "edge": 987.0,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "w=1.40 from F:L/R 1.30, F:T/B 1.00, B:L/R 1.40, B:T/B 0.80; B(w)=991.5",
+        "crnr": "Card width is 738 px front / 735 px back on the measurement image (listing overviews are 700 px). Below the 1,100 px 8× corner gate (700–1099 is LOWRES). The centering file is a composite with a title bar, so the measured bbox is not a raw full-size original. Left as —.",
+        "edge": "Edge check, 2 face(s) x 4 = D_edges=8.",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "[lowres] Lane 1 → TAG. Lane score 952.5 → TAG 9 band (§5). No prior written expected grade. Card is 738/735 px (below 1,100 px gate), corners not callable, front TL uncertain → honest best call with '*'. Status stays FAIL.",
+        "price": "Parsed buy-now from price_bid."
+      }
+    },
+    {
       "id": "charizard-146-skyridge-psa9-l1",
       "status": "WATCH",
       "lane": "1",
@@ -430,95 +519,6 @@
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "CT expects TAG 9 (10 possible)",
         "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rayquaza-emerald9-rh-psa9-l1",
-      "status": "WATCH",
-      "lane": "1",
-      "lane_label": "Lane 1 · TAG Flip",
-      "name": "EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "title": "2005 Pokemon EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "href": "#rayquaza-emerald9-rh-psa9-l1",
-      "price": "$2,700",
-      "price_kind": "bid",
-      "current_grade": "PSA 9",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "FCENT",
-        "BEB.U",
-        "HOLSURF",
-        "EST",
-        "SINGLE"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": 973.2,
-        "crnr": 995.0,
-        "edge": 990.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=3.20 from F:L/R 3.20, F:T/B 1.50, B:L/R 2.50, B:T/B 0.70; B(w)=973.2",
-        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
-        "edge": "Front edges clean; back-face uncertain -5.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "skarmory-neo-genesis",
-      "status": "FAIL",
-      "lane": "1",
-      "lane_label": "Lane 1 · TAG Flip",
-      "name": "Neo Genesis 1st Ed Skarmory #13",
-      "title": "Neo Genesis 1st Ed Skarmory #13",
-      "href": "#skarmory-neo-genesis",
-      "price": "$1,250",
-      "price_kind": "BN",
-      "current_grade": "PSA 9",
-      "cntr": "10",
-      "crnr": null,
-      "edge": "10",
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "SOFT",
-        "FER.U",
-        "HOLSURF",
-        "EST"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": false,
-        "edge": true,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": 991.5,
-        "crnr": null,
-        "edge": 987.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=1.40 from F:L/R 1.30, F:T/B 1.00, B:L/R 1.40, B:T/B 0.80; B(w)=991.5",
-        "crnr": "Card width is 738 px front / 735 px back on the measurement image (listing overviews are 700 px). Below the 1,100 px 8× corner gate (700–1099 is LOWRES). The centering file is a composite with a title bar, so the measured bbox is not a raw full-size original. Left as —.",
-        "edge": "Edge check, 2 face(s) x 4 = D_edges=8.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed buy-now from price_bid."
       }
     },
     {
@@ -702,6 +702,52 @@
       }
     },
     {
+      "id": "lugia-9-neogenesis-psa8-l2-buynow",
+      "status": "OWNED",
+      "lane": "2",
+      "lane_label": "Lane 2 · CGC Regrade",
+      "name": "Neo Genesis Holo Lugia #9",
+      "title": "2000 Neo Genesis Holo Lugia #9",
+      "href": "#lugia-9-neogenesis-psa8-l2-buynow",
+      "price": null,
+      "price_kind": null,
+      "current_grade": "PSA 8",
+      "cntr": "10",
+      "crnr": "8.5",
+      "edge": "10",
+      "surf": null,
+      "guess": "CGC 9*",
+      "notes": [
+        "BTL.M",
+        "BTR.U",
+        "BBL.U",
+        "BBR.U",
+        "HOLSURF",
+        "SINGLE"
+      ],
+      "coverage": {
+        "cntr": true,
+        "crnr": true,
+        "edge": true,
+        "surf": false,
+        "guess": true
+      },
+      "tag_scores": {
+        "cntr": 991.8,
+        "crnr": 871.0,
+        "edge": 995,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "w=1.30 from F:L/R 1.30, F:T/B 0.10, B:L/R 0.10, B:T/B 0.50; B(w)=991.8",
+        "crnr": "Front 4 clean; 4 back corners not clean-for-sure × 31.",
+        "edge": "Full 8-edge call at 10× from measured outer bounds (card width 2143 / 2144 px). All eight faces even at 25/50/75. Faint pale ticks are compression or grain, not charged. A hairline on back bottom is inside the blue, not on the cut. Existing corner score was not changed.",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "[plan] Owned, Lane 2 plan grade from tracker P8: 'Our call: CGC 9 (WATCH, score under 850); back corners unclear.' Corners 871 (4 back corners uncertain) → '*'.",
+        "price": "Owned: no price shown."
+      }
+    },
+    {
       "id": "lugia-sl7-calloflegends-cgc85-l2r",
       "status": "WATCH",
       "lane": "2",
@@ -745,48 +791,44 @@
       }
     },
     {
-      "id": "lugia-9-neogenesis-psa8-l2-buynow",
+      "id": "heracross-neo1st-6-pri",
       "status": "OWNED",
-      "lane": "2",
-      "lane_label": "Lane 2 · CGC Regrade",
-      "name": "Neo Genesis Holo Lugia #9",
-      "title": "2000 Neo Genesis Holo Lugia #9",
-      "href": "#lugia-9-neogenesis-psa8-l2-buynow",
+      "lane": "5",
+      "lane_label": "Lane 5 · Crossover to PSA 10 · No Pristine sale in 30 days",
+      "name": "Neo Genesis 1st Holo Heracross #6",
+      "title": "2000 Neo Genesis 1st Edition Holo Heracross #6",
+      "href": "#heracross-neo1st-6-pri",
       "price": null,
       "price_kind": null,
-      "current_grade": "PSA 8",
+      "current_grade": "CGC Pristine 10",
       "cntr": "10",
-      "crnr": "8.5",
-      "edge": "10",
+      "crnr": "10",
+      "edge": null,
       "surf": null,
-      "guess": null,
+      "guess": "PSA 10*",
       "notes": [
-        "BTL.M",
-        "BTR.U",
-        "BBL.U",
-        "BBR.U",
-        "HOLSURF",
-        "SINGLE"
+        "HOLDER",
+        "SURFUNC"
       ],
       "coverage": {
         "cntr": true,
         "crnr": true,
-        "edge": true,
+        "edge": false,
         "surf": false,
-        "guess": false
+        "guess": true
       },
       "tag_scores": {
-        "cntr": 991.8,
-        "crnr": 871.0,
-        "edge": 995,
+        "cntr": 990.5,
+        "crnr": 995.0,
+        "edge": null,
         "surf": null
       },
       "reasons": {
-        "cntr": "w=1.30 from F:L/R 1.30, F:T/B 0.10, B:L/R 0.10, B:T/B 0.50; B(w)=991.8",
-        "crnr": "Front 4 clean; 4 back corners not clean-for-sure × 31.",
-        "edge": "Full 8-edge call at 10× from measured outer bounds (card width 2143 / 2144 px). All eight faces even at 25/50/75. Faint pale ticks are compression or grain, not charged. A hairline on back bottom is inside the blue, not on the cut. Existing corner score was not changed.",
+        "cntr": "w=1.80 from F:L/R 0.50, F:T/B 0.60, B:L/R 0.60, B:T/B 1.80; B(w)=990.5",
+        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
+        "edge": "No measured outer bounds (no centering JSON). Only label-crops (1580×2180 front, 1603×2186 back) and a prior corners_8 sheet exist. 10× edge stations cannot be placed without inventing a bbox. Left as —. Existing corner score was not changed.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
+        "guess": "[plan] Owned, Lane 5 plan grade from tracker P7: 'Our call: PSA 10 (score 970; v2.10 990.5).' EDGE category missing (no measured bounds) and surface unknown → '*'.",
         "price": "Owned: no price shown."
       }
     },
@@ -805,7 +847,7 @@
       "crnr": "10",
       "edge": "10",
       "surf": null,
-      "guess": null,
+      "guess": "PSA 9*",
       "notes": [
         "THIN",
         "BCENT",
@@ -820,7 +862,7 @@
         "crnr": true,
         "edge": true,
         "surf": false,
-        "guess": false
+        "guess": true
       },
       "tag_scores": {
         "cntr": 967.6,
@@ -833,7 +875,7 @@
         "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1580 / 1572 px). All eight tips even. A pale/pink print fleck on the front is inside the border, not on the cut; not charged.",
         "edge": "Both faces have an edge inventory; D_edges=4.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
+        "guess": "[score] Lane 5 → PSA. Lane score 889.9 is below the 950 Gem Mint line (P10X: may not cross to PSA 10), so PSA 9 is the best call; centering back T/B 3.6 and edge uncertain → '*'.",
         "price": "Parsed current bid from price_bid."
       }
     },
@@ -852,7 +894,7 @@
       "crnr": "10",
       "edge": "10",
       "surf": null,
-      "guess": null,
+      "guess": "PSA 9*",
       "notes": [
         "THIN",
         "BCENT",
@@ -867,7 +909,7 @@
         "crnr": true,
         "edge": true,
         "surf": false,
-        "guess": false
+        "guess": true
       },
       "tag_scores": {
         "cntr": 981.6,
@@ -880,7 +922,7 @@
         "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1578 / 1576 px). All eight tips even. Dust in the slab well is not on the card.",
         "edge": "Both faces have an edge inventory; D_edges=4.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
+        "guess": "[score] Lane 5 → PSA. Lane score 859.4 is below the 950 Gem Mint line (P10X), so PSA 9; subgrades 10/10/10 from CT photos disagree with the low lane score → borderline '*'.",
         "price": "Parsed current bid from price_bid."
       }
     },
@@ -899,7 +941,7 @@
       "crnr": "9",
       "edge": "10",
       "surf": null,
-      "guess": null,
+      "guess": "PSA 9*",
       "notes": [
         "FTL.M",
         "BBL.U",
@@ -913,7 +955,7 @@
         "crnr": true,
         "edge": true,
         "surf": false,
-        "guess": false
+        "guess": true
       },
       "tag_scores": {
         "cntr": 985.8,
@@ -926,50 +968,8 @@
         "crnr": "3 corners not clean-for-sure × 31 = D_corners 93.",
         "edge": "Front edges clean; back face uncertain -5.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
+        "guess": "[score] Lane 5 → PSA. Lane score 887.7, below 950 (3 uncertain corners, uncertain back edges; P10X) → PSA 9 with '*' (corners uncertain).",
         "price": "Parsed buy-now from price_bid."
-      }
-    },
-    {
-      "id": "heracross-neo1st-6-pri",
-      "status": "OWNED",
-      "lane": "5",
-      "lane_label": "Lane 5 · Crossover to PSA 10 · No Pristine sale in 30 days",
-      "name": "Neo Genesis 1st Holo Heracross #6",
-      "title": "2000 Neo Genesis 1st Edition Holo Heracross #6",
-      "href": "#heracross-neo1st-6-pri",
-      "price": null,
-      "price_kind": null,
-      "current_grade": "CGC Pristine 10",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "HOLDER",
-        "SURFUNC"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": 990.5,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=1.80 from F:L/R 0.50, F:T/B 0.60, B:L/R 0.60, B:T/B 1.80; B(w)=990.5",
-        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
-        "edge": "No measured outer bounds (no centering JSON). Only label-crops (1580×2180 front, 1603×2186 back) and a prior corners_8 sheet exist. 10× edge stations cannot be placed without inventing a bbox. Left as —. Existing corner score was not changed.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Owned: no price shown."
       }
     },
     {
@@ -987,7 +987,7 @@
       "crnr": "9.5",
       "edge": "10",
       "surf": null,
-      "guess": null,
+      "guess": "PSA 9*",
       "notes": [
         "THIN",
         "C10X",
@@ -1001,7 +1001,7 @@
         "crnr": true,
         "edge": true,
         "surf": false,
-        "guess": false
+        "guess": true
       },
       "tag_scores": {
         "cntr": 991.2,
@@ -1014,7 +1014,7 @@
         "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1265 / 1346 px). Front four, BTR, BBL and BBR even (white flecks at BBL/BBR sit in the slab well, cost 0). BTL has a bright mark on the rim — glare vs fleck cannot be placed, uncertain, n_worn 1. D_corners = 31, category 964 → 9.5.",
         "edge": "Full 8-edge call at 10× from the same bounds. All eight faces even at 25/50/75. Faint pale ticks are compression or glare, not charged.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
+        "guess": "[score] Lane 5 → PSA. Shown score is the lower of lane 862.9 / CT 955.8; below the 950 line (back-corner rim flecks; P10X) → PSA 9. CT 955.8 just over 950 → borderline '*'.",
         "price": "Parsed current bid from price_bid."
       }
     }
