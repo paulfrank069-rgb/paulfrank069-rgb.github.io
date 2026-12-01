@@ -1,5 +1,5 @@
 {
-  "generated_at": "1 Dec 2026, 14:45 Asia/Bangkok (ICT)",
+  "generated_at": "1 Dec 2026, 20:56 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -510,7 +510,7 @@
     },
     {
       "id": "mew-101-gold-star-psa8-l2",
-      "status": "WATCH",
+      "status": "FAIL",
       "lane": "2",
       "lane_label": "Lane 2 · CGC Regrade",
       "section": "l2",
