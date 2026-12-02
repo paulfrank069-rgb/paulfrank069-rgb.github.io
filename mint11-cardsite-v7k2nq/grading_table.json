@@ -1,5 +1,5 @@
 {
-  "generated_at": "2 Dec 2026, 17:41 Asia/Bangkok (ICT)",
+  "generated_at": "2 Dec 2026, 22:27 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -248,7 +248,7 @@
     {
       "id": "l2",
       "title": "Lane 2+6 · CGC regrade",
-      "count": 6
+      "count": 5
     },
     {
       "id": "l35",
@@ -262,14 +262,14 @@
     }
   ],
   "coverage_summary": {
-    "cards": 63,
+    "cards": 62,
     "all_four_subgrades": 0,
     "all_three_non_surface": 12,
-    "cntr": 16,
+    "cntr": 15,
     "crnr": 46,
     "edge": 14,
     "surf": 0,
-    "guess": 30
+    "guess": 29
   },
   "cards": [
     {
@@ -505,54 +505,6 @@
         "edge": "Full 8-edge call at 10× from measured outer bounds (card width 1548 / 1549 px). All eight faces even at the 25/50/75 stations. A 1-px pale tick on back top ~25% is compression/grain, not charged.",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "CT expects TAG 9 (10 possible)",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "mew-101-gold-star-psa8-l2",
-      "status": "FAIL",
-      "lane": "2",
-      "lane_label": "Lane 2 · CGC Regrade",
-      "section": "l2",
-      "section_title": "Lane 2+6 · CGC regrade",
-      "name": "EX Dragon Frontiers Gold Star Holo Mew #101",
-      "title": "2006 EX Dragon Frontiers Gold Star Holo Mew #101",
-      "href": "#mew-101-gold-star-psa8-l2",
-      "price": "$2,975",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": "9",
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "FCENT",
-        "BCENT",
-        "C10X",
-        "SOFT",
-        "HOLDER",
-        "HOLSURF"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 955.6,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=5.60 from F:L/R 2.00, F:T/B 5.60, B:L/R 1.20, B:T/B 2.90; B(w)=955.6",
-        "crnr": "Photo size is enough (card width 1548 / 1542 px) but the listing photo is soft and covered in holder scratches. Measured outer bounds sit off the card tip, so 8× tiles show slab and scratches more than the cut. Cannot complete a full 8-corner call.",
-        "edge": "Same photos: soft, holder scratches and glare, and the measured cut sits off the tip on several stations. Cannot complete a full 8-edge call.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "CGC 9 is the most likely result",
         "price": "Parsed current bid from price_bid."
       }
     },
