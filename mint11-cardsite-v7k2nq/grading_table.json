@@ -1,5 +1,5 @@
 {
-  "generated_at": "2 Dec 2026, 23:25 Asia/Bangkok (ICT)",
+  "generated_at": "3 Dec 2026, 20:40 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -253,7 +253,7 @@
     {
       "id": "l35",
       "title": "Lane 3+5 · Gap & crossover",
-      "count": 5
+      "count": 4
     },
     {
       "id": "rh",
@@ -262,14 +262,14 @@
     }
   ],
   "coverage_summary": {
-    "cards": 62,
+    "cards": 61,
     "all_four_subgrades": 0,
-    "all_three_non_surface": 12,
-    "cntr": 15,
-    "crnr": 46,
-    "edge": 14,
+    "all_three_non_surface": 11,
+    "cntr": 14,
+    "crnr": 45,
+    "edge": 13,
     "surf": 0,
-    "guess": 29
+    "guess": 28
   },
   "cards": [
     {
@@ -518,7 +518,7 @@
       "name": "Expedition Holo Mew #19",
       "title": "2002 Pokemon Expedition Holo Mew #19",
       "href": "#mew-19-expedition-psa8-l2",
-      "price": "$1,150",
+      "price": "$1,488",
       "price_kind": "bid",
       "current_grade": "PSA 8",
       "cntr": "10",
@@ -706,7 +706,7 @@
       "name": "Call of Legends Shiny Lugia #SL7",
       "title": "2011 Call of Legends Shiny Lugia #SL7",
       "href": "#lugia-sl7-calloflegends-cgc85-l2r",
-      "price": "$1,802",
+      "price": "$1,902",
       "price_kind": "bid",
       "current_grade": "CGC 8.5",
       "cntr": null,
@@ -932,54 +932,6 @@
       }
     },
     {
-      "id": "alakazam-skyridge-h1-pri",
-      "status": "WATCH",
-      "lane": "5",
-      "lane_label": "Lane 5 · Crossover to PSA 10",
-      "section": "l35",
-      "section_title": "Lane 3+5 · Gap & crossover",
-      "name": "Skyridge Holo Alakazam #H1",
-      "title": "2003 Skyridge Holo Alakazam #H1",
-      "href": "#alakazam-skyridge-h1-pri",
-      "price": "$4,263",
-      "price_kind": "bid",
-      "current_grade": "CGC Pristine 10",
-      "cntr": "10",
-      "crnr": "9.5",
-      "edge": "10",
-      "surf": null,
-      "guess": "PSA 9*",
-      "notes": [
-        "THIN",
-        "C10X",
-        "BTL.U",
-        "HOLDER",
-        "SURFUNC",
-        "P10X"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 991.2,
-        "crnr": 964,
-        "edge": 995,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=1.50 from F:T/R 1.50, B:L/R 0.50, B:T/B 1.00; B(w)=991.2",
-        "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1265 / 1346 px). Front four, BTR, BBL and BBR even (white flecks at BBL/BBR sit in the slab well, cost 0). BTL has a bright mark on the rim — glare vs fleck cannot be placed, uncertain, n_worn 1. D_corners = 31, category 964 → 9.5.",
-        "edge": "Full 8-edge call at 10× from the same bounds. All eight faces even at 25/50/75. Faint pale ticks are compression or glare, not charged.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "[score] Lane 5 → PSA. Shown score is the lower of lane 862.9 / CT 955.8; below the 950 line (back-corner rim flecks; P10X) → PSA 9. CT 955.8 just over 950 → borderline '*'.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-272e34b1",
       "status": "WATCH",
       "lane": "RH",
@@ -1075,7 +1027,7 @@
       "name": "Ex Crystal Guardians Gold Star Holo Celebi #100 (auction)",
       "title": "2006 Pokemon Ex Crystal Guardians Gold Star Holo Celebi #100",
       "href": "#rh-alt-c0babaa8",
-      "price": "$1,538",
+      "price": "$1,638",
       "price_kind": "bid",
       "current_grade": "PSA 8",
       "cntr": null,
@@ -1598,7 +1550,7 @@
       "name": "Bandai Carddass Red Prism Holo Charizard #006",
       "title": "1996 Pokemon Bandai Carddass Red Prism Holo Charizard #006",
       "href": "#rh-fanatics-b1b15ebc",
-      "price": "$1,200",
+      "price": "$1,225",
       "price_kind": "bid",
       "current_grade": "CGC 9",
       "cntr": null,
@@ -1816,7 +1768,7 @@
       "name": "Ex Crystal Guardians Reverse Holo Charizard #4",
       "title": "2006 Pokemon Ex Crystal Guardians Reverse Holo Charizard #4",
       "href": "#rh-alt-2c370f66",
-      "price": "$423",
+      "price": "$486",
       "price_kind": "bid",
       "current_grade": "CGC 9",
       "cntr": null,
@@ -2340,7 +2292,7 @@
       "name": "Legendary Collection Reverse Holo Charizard #3",
       "title": "2002 Pokemon Legendary Collection Reverse Holo Charizard #3",
       "href": "#rh-fanatics-b2f8e816",
-      "price": "$2,900",
+      "price": "$6,750",
       "price_kind": "bid",
       "current_grade": "CGC 9.5",
       "cntr": null,
@@ -2598,7 +2550,7 @@
       "name": "Neo 3 Japanese Holo Shining Gyarados #130",
       "title": "2000 Pokemon Neo 3 Japanese Holo Shining Gyarados #130",
       "href": "#rh-alt-0c42b6d8",
-      "price": "$884",
+      "price": "$909",
       "price_kind": "bid",
       "current_grade": "PSA 8",
       "cntr": null,
