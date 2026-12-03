@@ -1,5 +1,5 @@
 {
-  "generated_at": "3 Dec 2026, 20:40 Asia/Bangkok (ICT)",
+  "generated_at": "3 Dec 2026, 21:21 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -319,7 +319,7 @@
     },
     {
       "id": "jumpluff-7-neogenesis1st-psa9-l1",
-      "status": "PASS",
+      "status": "WATCH",
       "lane": "1",
       "lane_label": "Lane 1 · TAG Flip",
       "section": "l1",
