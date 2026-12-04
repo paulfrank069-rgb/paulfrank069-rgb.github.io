@@ -1,5 +1,5 @@
 {
-  "generated_at": "4 Dec 2026, 12:07 Asia/Bangkok (ICT)",
+  "generated_at": "4 Dec 2026, 14:26 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -243,7 +243,7 @@
     {
       "id": "l1",
       "title": "Lane 1 · TAG flip",
-      "count": 4
+      "count": 5
     },
     {
       "id": "l2",
@@ -253,7 +253,7 @@
     {
       "id": "l35",
       "title": "Lane 3+5 · Gap & crossover",
-      "count": 2
+      "count": 3
     },
     {
       "id": "rh",
@@ -262,11 +262,11 @@
     }
   ],
   "coverage_summary": {
-    "cards": 32,
+    "cards": 34,
     "all_four_subgrades": 0,
     "all_three_non_surface": 6,
     "cntr": 9,
-    "crnr": 22,
+    "crnr": 23,
     "edge": 8,
     "surf": 0,
     "guess": 13
@@ -459,6 +459,47 @@
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "[lowres] Lane 1 → TAG. Lane score 952.5 → TAG 9 band (§5). No prior written expected grade. Card is 738/735 px (below 1,100 px gate), corners not callable, front TL uncertain → honest best call with '*'. Status stays FAIL.",
         "price": "Parsed buy-now from price_bid."
+      }
+    },
+    {
+      "id": "hooh-149-skyridge-psa9-l1",
+      "status": "WATCH",
+      "lane": "1",
+      "lane_label": "Lane 1 · TAG Flip",
+      "section": "l1",
+      "section_title": "Lane 1 · TAG flip",
+      "name": "Skyridge Holo Ho-Oh #149",
+      "title": "2003 Pokemon Skyridge Holo Ho-Oh #149",
+      "href": "#hooh-149-skyridge-psa9-l1",
+      "price": null,
+      "price_kind": null,
+      "current_grade": "PSA 9",
+      "cntr": null,
+      "crnr": null,
+      "edge": null,
+      "surf": null,
+      "guess": null,
+      "notes": [],
+      "coverage": {
+        "cntr": false,
+        "crnr": false,
+        "edge": false,
+        "surf": false,
+        "guess": false
+      },
+      "tag_scores": {
+        "cntr": null,
+        "crnr": null,
+        "edge": null,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "No verified centering ratios.",
+        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
+        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "No written expected grade.",
+        "price": "No public bid/ask parsed."
       }
     },
     {
@@ -692,6 +733,49 @@
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "[score] Lane 5 → PSA. Lane score 887.7, below 950 (3 uncertain corners, uncertain back edges; P10X) → PSA 9 with '*' (corners uncertain).",
         "price": "Parsed buy-now from price_bid."
+      }
+    },
+    {
+      "id": "fearow-7-gymheroes1st-cgc10-l3",
+      "status": "WATCH",
+      "lane": "5",
+      "lane_label": "Lane 3+5 · CGC 10 gap",
+      "section": "l35",
+      "section_title": "Lane 3+5 · Gap & crossover",
+      "name": "Gym Heroes 1st Holo Lt. Surge's Fearow #7",
+      "title": "2000 Gym Heroes 1st Edition Holo Lt. Surge's Fearow #7",
+      "href": "#fearow-7-gymheroes1st-cgc10-l3",
+      "price": "$300",
+      "price_kind": "bid",
+      "current_grade": "CGC 10",
+      "cntr": null,
+      "crnr": "10",
+      "edge": null,
+      "surf": null,
+      "guess": null,
+      "notes": [
+        "HOLSURF"
+      ],
+      "coverage": {
+        "cntr": false,
+        "crnr": true,
+        "edge": false,
+        "surf": false,
+        "guess": false
+      },
+      "tag_scores": {
+        "cntr": null,
+        "crnr": 995.0,
+        "edge": null,
+        "surf": null
+      },
+      "reasons": {
+        "cntr": "No verified centering ratios.",
+        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
+        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
+        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
+        "guess": "No written expected grade.",
+        "price": "Parsed current bid from price_bid."
       }
     },
     {
