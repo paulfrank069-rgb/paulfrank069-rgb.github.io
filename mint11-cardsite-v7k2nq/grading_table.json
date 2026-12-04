@@ -1,5 +1,5 @@
 {
-  "generated_at": "3 Dec 2026, 21:21 Asia/Bangkok (ICT)",
+  "generated_at": "4 Dec 2026, 10:25 Asia/Bangkok (ICT)",
   "kb_method": "GRADING_METHOD §3–§5 (v2.9 score, 26 Nov surface rule)",
   "note": "Per-category numbers are TAG-scale scores converted to a 1–10 half-point display subgrade. A missing category is '—' — never a guess. Surface is not scored from photos. Missing corners/edges may be filled from grading_backfill_1130.json (8×/10× calls from measured originals). No cert numbers, slab labels, or max bids. Owned cards show no price.",
   "mapping": {
@@ -243,33 +243,33 @@
     {
       "id": "l1",
       "title": "Lane 1 · TAG flip",
-      "count": 5
+      "count": 4
     },
     {
       "id": "l2",
       "title": "Lane 2+6 · CGC regrade",
-      "count": 5
+      "count": 3
     },
     {
       "id": "l35",
       "title": "Lane 3+5 · Gap & crossover",
-      "count": 4
+      "count": 2
     },
     {
       "id": "rh",
       "title": "Regrade Hunter",
-      "count": 47
+      "count": 23
     }
   ],
   "coverage_summary": {
-    "cards": 61,
+    "cards": 32,
     "all_four_subgrades": 0,
-    "all_three_non_surface": 11,
-    "cntr": 14,
-    "crnr": 45,
-    "edge": 13,
+    "all_three_non_surface": 6,
+    "cntr": 9,
+    "crnr": 22,
+    "edge": 8,
     "surf": 0,
-    "guess": 28
+    "guess": 13
   },
   "cards": [
     {
@@ -462,100 +462,6 @@
       }
     },
     {
-      "id": "charizard-146-skyridge-psa9-l1",
-      "status": "WATCH",
-      "lane": "1",
-      "lane_label": "Lane 1 · TAG Flip",
-      "section": "l1",
-      "section_title": "Lane 1 · TAG flip",
-      "name": "Skyridge Holo Charizard #146 (Crystal Type)",
-      "title": "2003 Skyridge Holo Charizard #146 (Crystal Type)",
-      "href": "#charizard-146-skyridge-psa9-l1",
-      "price": "$17,500",
-      "price_kind": "bid",
-      "current_grade": "PSA 9",
-      "cntr": "10",
-      "crnr": "9.5",
-      "edge": "10",
-      "surf": null,
-      "guess": "TAG 9*",
-      "notes": [
-        "THIN",
-        "BBR.U",
-        "HOLSURF",
-        "FS",
-        "EST"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 990.2,
-        "crnr": 964.0,
-        "edge": 995,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=1.90 from F:T/R 1.90, B:L/R 0.40, B:T/B 1.90; B(w)=990.2",
-        "crnr": "Official score line charges 1 corner(s) at 31 each.",
-        "edge": "Full 8-edge call at 10× from measured outer bounds (card width 1548 / 1549 px). All eight faces even at the 25/50/75 stations. A 1-px pale tick on back top ~25% is compression/grain, not charged.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "CT expects TAG 9 (10 possible)",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "mew-19-expedition-psa8-l2",
-      "status": "PASS",
-      "lane": "2",
-      "lane_label": "Lane 2 · CGC Regrade",
-      "section": "l2",
-      "section_title": "Lane 2+6 · CGC regrade",
-      "name": "Expedition Holo Mew #19",
-      "title": "2002 Pokemon Expedition Holo Mew #19",
-      "href": "#mew-19-expedition-psa8-l2",
-      "price": "$1,488",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "THIN",
-        "FCENT",
-        "C10X",
-        "HOLSURF",
-        "EST"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 974.7,
-        "crnr": 995,
-        "edge": 995,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=3.09 from F:T/R 3.09, B:L/R 0.30, B:T/B 2.30; B(w)=974.7",
-        "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1544 / 1542 px). All eight tips even. A sharp white square on the back is inside the border, not on the cut; not charged.",
-        "edge": "Full 8-edge call at 10× from the same bounds. All eight faces even at 25/50/75. A short pale dash on back top is inside the blue, not on the cut.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "CT expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "dark-charizard-4-1st-ed-psa8-l2-buynow",
       "status": "OWNED",
       "lane": "2",
@@ -697,51 +603,6 @@
       }
     },
     {
-      "id": "lugia-sl7-calloflegends-cgc85-l2r",
-      "status": "WATCH",
-      "lane": "2",
-      "lane_label": "Lane 2R · CGC → PSA (Lane 2+6)",
-      "section": "l2",
-      "section_title": "Lane 2+6 · CGC regrade",
-      "name": "Call of Legends Shiny Lugia #SL7",
-      "title": "2011 Call of Legends Shiny Lugia #SL7",
-      "href": "#lugia-sl7-calloflegends-cgc85-l2r",
-      "price": "$1,902",
-      "price_kind": "bid",
-      "current_grade": "CGC 8.5",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": "PSA 8",
-      "notes": [
-        "UNMEAS",
-        "HOLSURF",
-        "SINGLE"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "Front centering unmeasurable; no verified ratios.",
-        "crnr": "The saved full-size photos are an edited black cut-out with a halo. 8× tiles show mask fringe and glare at the tip, not a raw card cut. Cannot place card vs fringe (GRADING_METHOD slab-or-card check fails). Left as —.",
-        "edge": "Same edited black cut-out: 10× edge stations cannot tell the true cut from the mask, halo, or glare. All eight faces unplaceable. Left as —.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "Expected PSA 8",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "heracross-neo1st-6-pri",
       "status": "OWNED",
       "lane": "5",
@@ -783,104 +644,6 @@
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "[plan] Owned, Lane 5 plan grade from tracker P7: 'Our call: PSA 10 (score 970; v2.10 990.5).' EDGE category missing (no measured bounds) and surface unknown → '*'.",
         "price": "Owned: no price shown."
-      }
-    },
-    {
-      "id": "cloyster8-expedition-pri",
-      "status": "WATCH",
-      "lane": "5",
-      "lane_label": "CGC Pristine 10 → PSA 10 crossover",
-      "section": "l35",
-      "section_title": "Lane 3+5 · Gap & crossover",
-      "name": "Expedition Holo Cloyster #8",
-      "title": "2002 Pokemon Expedition Holo Cloyster #8",
-      "href": "#cloyster8-expedition-pri",
-      "price": "$1,463",
-      "price_kind": "bid",
-      "current_grade": "CGC Pristine 10",
-      "cntr": "9.5",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": "PSA 9*",
-      "notes": [
-        "THIN",
-        "BCENT",
-        "FEL.U",
-        "HOLDER",
-        "SURFUNC",
-        "P10X",
-        "EST"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 967.6,
-        "crnr": 995,
-        "edge": 991.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=3.60 from F:T/R 0.10, B:L/R 0.30, B:T/B 3.60; B(w)=967.6",
-        "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1580 / 1572 px). All eight tips even. A pale/pink print fleck on the front is inside the border, not on the cut; not charged.",
-        "edge": "Both faces have an edge inventory; D_edges=4.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "[score] Lane 5 → PSA. Lane score 889.9 is below the 950 Gem Mint line (P10X: may not cross to PSA 10), so PSA 9 is the best call; centering back T/B 3.6 and edge uncertain → '*'.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "kingler15-expedition-pri",
-      "status": "WATCH",
-      "lane": "5",
-      "lane_label": "CGC Pristine 10 → PSA 10 crossover",
-      "section": "l35",
-      "section_title": "Lane 3+5 · Gap & crossover",
-      "name": "Expedition Holo Kingler #15",
-      "title": "2002 Pokemon Expedition Holo Kingler #15",
-      "href": "#kingler15-expedition-pri",
-      "price": "$1,586",
-      "price_kind": "bid",
-      "current_grade": "CGC Pristine 10",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": "PSA 9*",
-      "notes": [
-        "THIN",
-        "BCENT",
-        "BER.U",
-        "HOLDER",
-        "SURFUNC",
-        "P10X",
-        "EST"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 981.6,
-        "crnr": 995,
-        "edge": 991.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=2.60 from F:T/R 0.70, B:L/R 2.60, B:T/B 2.00; B(w)=981.6",
-        "crnr": "Full 8-corner call at 8× from measured outer bounds (card width 1578 / 1576 px). All eight tips even. Dust in the slab well is not on the card.",
-        "edge": "Both faces have an edge inventory; D_edges=4.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "[score] Lane 5 → PSA. Lane score 859.4 is below the 950 Gem Mint line (P10X), so PSA 9; subgrades 10/10/10 from CT photos disagree with the low lane score → borderline '*'.",
-        "price": "Parsed current bid from price_bid."
       }
     },
     {
@@ -932,49 +695,6 @@
       }
     },
     {
-      "id": "rh-alt-272e34b1",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Holon Phantoms Gold Star Holo Mewtwo #103 (auction)",
-      "title": "2006 Pokemon Ex Holon Phantoms Gold Star Holo Mewtwo #103",
-      "href": "#rh-alt-272e34b1",
-      "price": "$3,700",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 10",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 10",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-88f75303",
       "status": "WATCH",
       "lane": "RH",
@@ -1018,93 +738,6 @@
       }
     },
     {
-      "id": "rh-alt-c0babaa8",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Crystal Guardians Gold Star Holo Celebi #100 (auction)",
-      "title": "2006 Pokemon Ex Crystal Guardians Gold Star Holo Celebi #100",
-      "href": "#rh-alt-c0babaa8",
-      "price": "$1,638",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-1b4f2ddf",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Crystal Guardians Gold Star Holo Celebi #100 (auction)",
-      "title": "2006 Pokemon Ex Crystal Guardians Gold Star Holo Celebi #100",
-      "href": "#rh-alt-1b4f2ddf",
-      "price": "$1,588",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "9.5",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS",
-        "FTR.U"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 964.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=1.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-0d38f28d",
       "status": "WATCH",
       "lane": "RH",
@@ -1141,179 +774,6 @@
       "reasons": {
         "cntr": "No verified centering ratios.",
         "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-3f32de2e",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Power Keepers Holo Jolteon Gold Star #101",
-      "title": "2007 Pokemon Ex Power Keepers Holo Jolteon Gold Star #101",
-      "href": "#rh-alt-3f32de2e",
-      "price": "$1,122",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-e6f9d884",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Ruby and Sapphire Holo Mewtwo Ex #101",
-      "title": "2003 Pokemon Ex Ruby and Sapphire Holo Mewtwo Ex #101",
-      "href": "#rh-alt-e6f9d884",
-      "price": "$750",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-6c8fae3c",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Team Rocket Returns Holo Rocket's Snorlax Ex #104",
-      "title": "2004 Pokemon Ex Team Rocket Returns Holo Rocket's Snorlax Ex #104",
-      "href": "#rh-alt-6c8fae3c",
-      "price": "$1,550",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-29f84719",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Team Rocket Returns Holo Torchic Gold Star #108 (auction)",
-      "title": "2004 Pokemon Ex Team Rocket Returns Holo Torchic Gold Star #108",
-      "href": "#rh-alt-29f84719",
-      "price": "$6,310",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS",
-        "SOFT"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
         "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "expects CGC 9",
@@ -1407,140 +867,6 @@
       }
     },
     {
-      "id": "rh-alt-dddb77db",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Unseen Forces Gold Star Holo Suicune #115 (auction)",
-      "title": "2005 Pokemon Ex Unseen Forces Gold Star Holo Suicune #115",
-      "href": "#rh-alt-dddb77db",
-      "price": "$465",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-01d3a45c",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Neo Revelation 1st Holo Shining Gyarados #65",
-      "title": "2001 Pokemon Neo Revelation 1st Edition Holo Shining Gyarados #65",
-      "href": "#rh-alt-01d3a45c",
-      "price": "$1,049",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "9.5",
-      "edge": null,
-      "surf": null,
-      "guess": "CGC 9",
-      "notes": [
-        "UNMEAS",
-        "BTR.U"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 964.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=1.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "expects CGC 9",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rayquaza-emerald9-rh-psa9-l1",
-      "status": "WATCH",
-      "lane": "1",
-      "lane_label": "Lane 1 · TAG Flip",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "title": "2005 Pokemon EX Emerald Reverse Holo Rayquaza #9 (Emerald stamp)",
-      "href": "#rayquaza-emerald9-rh-psa9-l1",
-      "price": "$3,307",
-      "price_kind": "bid",
-      "current_grade": "PSA 9",
-      "cntr": "10",
-      "crnr": "10",
-      "edge": "10",
-      "surf": null,
-      "guess": "TAG 9*",
-      "notes": [
-        "FCENT",
-        "BEB.U",
-        "HOLSURF",
-        "EST",
-        "SINGLE"
-      ],
-      "coverage": {
-        "cntr": true,
-        "crnr": true,
-        "edge": true,
-        "surf": false,
-        "guess": true
-      },
-      "tag_scores": {
-        "cntr": 973.2,
-        "crnr": 995.0,
-        "edge": 990.0,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "w=3.20 from F:L/R 3.20, F:T/B 1.50, B:L/R 2.50, B:T/B 0.70; B(w)=973.2",
-        "crnr": "All 8 corners clean (holder-only marks, if any, cost 0).",
-        "edge": "Front edges clean; back-face uncertain -5.",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "[score] Lane 1 → TAG. Shown score is the lower of lane 959 / CT 967.9; 959 sits in the 900–959 TAG 9 band (GRADING_METHOD §5). Borderline: CT 967.9 is in 964–969 (TAG 10 possible), back bottom edge specks uncertain → '*'.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-fanatics-b1b15ebc",
       "status": "WATCH",
       "lane": "RH",
@@ -1579,92 +905,6 @@
       "reasons": {
         "cntr": "No verified centering ratios.",
         "crnr": "corners field accounts for all 8; n_worn=1.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-9d2c3945",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Black Star Promo Ex Collector's Tins Holo Rayquaza Ex #039",
-      "title": "2006 Pokemon Black Star Promo Ex Collector's Tins Holo Rayquaza Ex #039",
-      "href": "#rh-alt-9d2c3945",
-      "price": "$397",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-656d2ef6",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Call of Legends Holo Lugia #SL7",
-      "title": "2011 Pokemon Call of Legends Holo Lugia #SL7",
-      "href": "#rh-alt-656d2ef6",
-      "price": "$1,426",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
         "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "No written expected grade.",
@@ -1713,93 +953,6 @@
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "No written expected grade.",
         "price": "Parsed buy-now from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-de3aa263",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Diamond and Pearl Majestic Dawn Holo Glaceon Lv X #98",
-      "title": "2008 Pokemon Diamond and Pearl Majestic Dawn Holo Glaceon Lv X #98",
-      "href": "#rh-alt-de3aa263",
-      "price": "$333",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-2c370f66",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Crystal Guardians Reverse Holo Charizard #4",
-      "title": "2006 Pokemon Ex Crystal Guardians Reverse Holo Charizard #4",
-      "href": "#rh-alt-2c370f66",
-      "price": "$486",
-      "price_kind": "bid",
-      "current_grade": "CGC 9",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS",
-        "FS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
       }
     },
     {
@@ -1890,100 +1043,13 @@
       }
     },
     {
-      "id": "rh-alt-7cc0f4cb",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Holon Phantoms Gold Star Holo Mewtwo #103 (auction)",
-      "title": "2006 Pokemon Ex Holon Phantoms Gold Star Holo Mewtwo #103",
-      "href": "#rh-alt-7cc0f4cb",
-      "price": "$4,300",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-05cd8b71",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Team Magma Vs Team Aqua Holo Suicune Ex #94",
-      "title": "2004 Pokemon Ex Team Magma Vs Team Aqua Holo Suicune Ex #94",
-      "href": "#rh-alt-05cd8b71",
-      "price": "$310",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "9.5",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS",
-        "FBR.U"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 964.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=1.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-555479ff",
       "status": "WATCH",
       "lane": "RH",
       "lane_label": "RH · Regrade Hunt",
       "section": "rh",
       "section_title": "Regrade Hunter",
-      "name": "Ex Team Rocket Returns Holo Torchic Gold Star #108 (auction)",
+      "name": "Ex Team Rocket Returns Holo Torchic Gold Star #108",
       "title": "2004 Pokemon Ex Team Rocket Returns Holo Torchic Gold Star #108",
       "href": "#rh-alt-555479ff",
       "price": "$5,310",
@@ -2015,49 +1081,6 @@
       "reasons": {
         "cntr": "No verified centering ratios.",
         "crnr": "corners field accounts for all 8; n_worn=2.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-8fa59c45",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Ex Unseen Forces Holo Espeon Ex #102",
-      "title": "2005 Pokemon Ex Unseen Forces Holo Espeon Ex #102",
-      "href": "#rh-alt-8fa59c45",
-      "price": "$2,000",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
         "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "No written expected grade.",
@@ -2196,93 +1219,6 @@
       }
     },
     {
-      "id": "rh-alt-1dba3749",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Gift Box Mew and Lucario Japanese Gold Star Holo Mewtwo #002",
-      "title": "2005 Pokemon Gift Box Mew and Lucario Japanese Gold Star Holo Mewtwo #002",
-      "href": "#rh-alt-1dba3749",
-      "price": "$3,000",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-977fd0ea",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Legendary Collection Reverse Foil Psyduck #88",
-      "title": "2002 Pokemon Legendary Collection Reverse Foil Psyduck #88",
-      "href": "#rh-alt-977fd0ea",
-      "price": "$460",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS",
-        "HOLSURF"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-fanatics-b2f8e816",
       "status": "WATCH",
       "lane": "RH",
@@ -2412,49 +1348,6 @@
       }
     },
     {
-      "id": "rh-alt-8550dc3a",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Legendary Collection Reverse Holo Mewtwo #29",
-      "title": "2002 Pokemon Legendary Collection Reverse Holo Mewtwo #29",
-      "href": "#rh-alt-8550dc3a",
-      "price": "$1,278",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-8d554793",
       "status": "WATCH",
       "lane": "RH",
@@ -2534,49 +1427,6 @@
       "reasons": {
         "cntr": "No verified centering ratios.",
         "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-0c42b6d8",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Neo 3 Japanese Holo Shining Gyarados #130",
-      "title": "2000 Pokemon Neo 3 Japanese Holo Shining Gyarados #130",
-      "href": "#rh-alt-0c42b6d8",
-      "price": "$909",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": null,
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": false,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": null,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "No complete 8-corner verdict (missing corners shown as —).",
         "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "No written expected grade.",
@@ -2714,50 +1564,6 @@
       }
     },
     {
-      "id": "rh-alt-4cce3fb1",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Offense and Defense of the Furthest Ends Japanese Holo Charizard Gold Star #052",
-      "title": "2006 Pokemon Offense and Defense of the Furthest Ends Japanese Holo Charizard Gold Star #052",
-      "href": "#rh-alt-4cce3fb1",
-      "price": "$1,950",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS",
-        "SOFT"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "Front centering unmeasurable; no verified ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-41517fb2",
       "status": "WATCH",
       "lane": "RH",
@@ -2801,56 +1607,13 @@
       }
     },
     {
-      "id": "rh-alt-75b70b1f",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Pop Series 2 Holo Celebi Ex #17",
-      "title": "2005 Pokemon Pop Series 2 Holo Celebi Ex #17",
-      "href": "#rh-alt-75b70b1f",
-      "price": "$405",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
       "id": "rh-alt-5c46e6b4",
       "status": "WATCH",
       "lane": "RH",
       "lane_label": "RH · Regrade Hunt",
       "section": "rh",
       "section_title": "Regrade Hunter",
-      "name": "Skyridge Holo Gengar #H9 (auction)",
+      "name": "Skyridge Holo Gengar #H9",
       "title": "2003 Pokemon Skyridge Holo Gengar #H9",
       "href": "#rh-alt-5c46e6b4",
       "price": "$1,556",
@@ -2881,50 +1644,6 @@
       "reasons": {
         "cntr": "No verified centering ratios.",
         "crnr": "No complete 8-corner verdict (missing corners shown as —).",
-        "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
-        "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
-        "guess": "No written expected grade.",
-        "price": "Parsed current bid from price_bid."
-      }
-    },
-    {
-      "id": "rh-alt-93ca2411",
-      "status": "WATCH",
-      "lane": "RH",
-      "lane_label": "RH · Regrade Hunt",
-      "section": "rh",
-      "section_title": "Regrade Hunter",
-      "name": "Skyridge Holo Gengar #H9 (auction)",
-      "title": "2003 Pokemon Skyridge Holo Gengar #H9",
-      "href": "#rh-alt-93ca2411",
-      "price": "$2,471",
-      "price_kind": "bid",
-      "current_grade": "PSA 8",
-      "cntr": null,
-      "crnr": "10",
-      "edge": null,
-      "surf": null,
-      "guess": null,
-      "notes": [
-        "THIN",
-        "UNMEAS"
-      ],
-      "coverage": {
-        "cntr": false,
-        "crnr": true,
-        "edge": false,
-        "surf": false,
-        "guess": false
-      },
-      "tag_scores": {
-        "cntr": null,
-        "crnr": 995.0,
-        "edge": null,
-        "surf": null
-      },
-      "reasons": {
-        "cntr": "No verified centering ratios.",
-        "crnr": "corners field accounts for all 8; n_worn=0.",
         "edge": "No complete 8-edge / both-face verdict (missing edges shown as —).",
         "surf": "Surface not scored from photos (26 Nov rule); visible marks are notes only.",
         "guess": "No written expected grade.",
