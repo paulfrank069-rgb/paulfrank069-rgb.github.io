@@ -416,13 +416,17 @@ a.sopen{display:inline-flex;align-items:center;min-height:44px;color:#6B5B95;fon
     else d.removeAttribute("open");
   }
   document.addEventListener("click", function(e){
+    const sale = e.target.closest("a.sopen");
+    if(sale){
+      return;
+    }
     const btn = e.target.closest(".btn-history");
     if(btn){
       e.preventDefault();
       openPanel(btn.getAttribute("data-panel"));
       return;
     }
-    const cl = e.target.closest("[data-close]");
+    const cl = e.target.closest(".hist-close[data-close]");
     if(cl){
       e.preventDefault();
       closePanel(document.getElementById("panel-" + cl.getAttribute("data-close")));
