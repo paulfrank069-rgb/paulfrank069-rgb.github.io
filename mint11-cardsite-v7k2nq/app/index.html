@@ -433,7 +433,7 @@ function cardFrom(a, page, doc){
   var lookalike = $$('.lookalike, .chip.look, .look', a).map(txt).filter(Boolean)[0] || '';
   return {
     id:a.id, page:page, title:txt($('h3', a)), status:chips[0] || '', site:d.site || '', type:d.type || '', era:d.era || '',
-    eraLabel:txt($('.badge', a)), grade:(d.grade || '').replace(/-/g, ' '), close:d.close ? new Date(d.close) : null,
+    eraLabel:txt($('.badge', a)), grade:(d.grade || '').replace(/-/g, ' '), lane:d.lane || '', seen:d.seen ? new Date(d.seen) : null, close:d.close ? new Date(d.close) : null,
     price:parseFloat(d.price) || 0, score:parseFloat(d.score) || 0, ratio:parseFloat(d.ratio) || 0,
     lot:(chips.filter(function(c){ return /lot /i.test(c); })[0] || ''),
     imgs:imgs, link:link ? {href:link.getAttribute('href'), text:txt(link)} : null, hist:hist,

@@ -3,12 +3,13 @@
 'use strict';
 var A = window.APP, $ = A.$, $$ = A.$$, esc = A.esc, money = A.money;
 var H = {items:[], byId:{}, ready:false, q:'', limit:40,
-  src:'ALL', minScore:0, minAlt:0, hideSkipped:false, marks:'all', onlyPhoto:false, sort:'score',
+  src:'ALL', lane:'ALL', eraF:'ALL', venue:'ALL', typeF:'ALL', gradeF:'ALL', minScore:0, minAlt:0, hideSkipped:false, marks:'all', onlyPhoto:false, sort:'score',
   layout:'2', mode:'infinite', page:0, pct:80, spreadFlag:50};
 var URLP = new URLSearchParams(location.search);
 try { var sv = JSON.parse(localStorage.getItem('ch-hunt') || '{}'); ['layout','sort','pct','spreadFlag','hideSkipped','marks'].forEach(function(k){ if (sv[k] != null) H[k] = sv[k]; }); if (H.marks !== 'must') H.marks = 'all'; } catch(e) {}
 if (URLP.get('layout')) H.layout = URLP.get('layout');
 if (URLP.get('mode')) H.mode = URLP.get('mode');
+if (/^(ALL|lot257|main|review|tag)$/.test(URLP.get('src') || '')) H.src = URLP.get('src');
 function save(){ try { localStorage.setItem('ch-hunt', JSON.stringify({layout:H.layout, sort:H.sort, pct:H.pct, spreadFlag:H.spreadFlag, marks:H.marks})); } catch(e) {} }
 
 /* keep / skip: a per-phone list of ids, nothing else */
@@ -32,7 +33,7 @@ function build(D, lots, G){
     if (l) used[lotNo] = 1;
     var alt = l ? l.alt : (/last sold \$([\d,]+)/i.exec(c.priceSub) ? +(/last sold \$([\d,]+)/i.exec(c.priceSub)[1].replace(/,/g, '')) : null);
     var altLine = c.priceSub || '';
-    return {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade,
+    return {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade, lane:c.lane || '', seen:c.seen || null, eraK:c.era || '',
       score:l ? l.harsh : (c.score || null), reads:l ? l.reads : [], blind:l ? l.blind : null, scoreKind:l ? 'harsh' : 'tag',
       alt:alt, altLine:altLine, altDate:l ? l.sale_date : null, nSales:l ? l.n_sales : null, altNote:l ? l.alt_note : '',
       bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
@@ -44,18 +45,20 @@ function build(D, lots, G){
   D.review.forEach(function(c){ items.push(fromSite(c, 'review')); });
   (lots || []).forEach(function(l){
     if (used[l.lot]) return;
-    items.push({id:'lot-' + l.lot, kind:'lot', section:'lot257', title:l.card + ' PSA 8', site:'Fanatics', type:'auction', era:eraOf(l.card), grade:'PSA 8',
+    items.push({id:'lot-' + l.lot, kind:'lot', section:'lot257', title:l.card + ' PSA 8', site:'Fanatics', type:'auction', era:eraOf(l.card), grade:'PSA 8', lane:'', seen:null,
       score:l.harsh, reads:l.reads, blind:l.blind, scoreKind:'harsh', alt:l.alt, altDate:l.sale_date, nSales:l.n_sales, altNote:l.alt_note,
       bid:l.bid, bids:l.bids, close:new Date(H.closes), closeText:'Mon 21 Dec from 10:00 Bangkok time · lots close one by one', imgs:[],
       link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
   });
   ((G && G.lots) || []).forEach(function(g){
-    items.push({id:g.id, kind:'tag', section:'tag', title:g.title, site:g.site, type:'auction', era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + g.grade, tagGrade:+g.grade,
+    items.push({id:g.id, kind:'tag', section:'tag', title:g.title, site:g.site, type:'auction', era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + g.grade, tagGrade:+g.grade, lane:'', seen:G.asof ? new Date(G.asof) : null,
       score:null, reads:[], blind:null, scoreKind:'tag', alt:g.psa8, altBasis:'PSA 8', comps:g.comps || [], nSales:g.n, thin:g.n < 3, tagDoubt:g.doubt,
       bid:g.bid, bids:g.bids, bidAsOf:G.asof, close:new Date(g.end), imgs:[{src:g.thumb, full:g.image, alt:g.title}],
       link:{href:g.url, text:'Open on ' + g.site}, lot:'', q:(g.title + ' ' + g.q + ' tag gempire').toLowerCase()});
   });
   items.forEach(function(it){
+    if (!it.eraK) it.eraK = /^vintage/i.test(it.era || '') ? 'vintage' : /^modern/i.test(it.era || '') ? 'modern' : '';
+    it.eraK = String(it.eraK).toLowerCase(); it.typeK = /buy/i.test(it.type || '') ? 'buynow' : 'auction';
     it.spread = it.reads && it.reads.length ? Math.max.apply(null, it.reads) - Math.min.apply(null, it.reads) : null;
     it.maxBid = it.alt ? it.alt * H.pct / 100 : null;
     it.doubt = !!it.tagDoubt || /^(variant doubt|not found)/.test(it.altNote || '') || /unconfirmed|doubtful/i.test(it.altLine || '');
@@ -69,9 +72,14 @@ function byId(it){ H.byId[it.id] = it; }
 function recalc(){ H.items.forEach(function(it){ it.maxBid = it.alt ? it.alt * H.pct / 100 : null; }); }
 
 /* ---------- filter + sort ---------- */
-var SORTS = [['score','Score, highest first'],['close','Ending soonest'],['value','Best value (Alt sold minus bid)'],['bidlo','Price, low to high'],['bidhi','Price, high to low'],['room','Most room under max bid'],['alt','Alt last sold, high first']];
+var SORTS = [['score','Score, highest first'],['close','Ending soonest'],['value','Best value (Alt sold minus bid)'],['bidlo','Price, low to high'],['bidhi','Price, high to low'],['room','Most room under max bid'],['alt','Alt last sold, high first'],['newest','Newest found']];
 function match(it){
   if (!inSrc(it, H.src)) return false;
+  if (H.lane !== 'ALL' && (' ' + (it.lane || '') + ' ').indexOf(' ' + H.lane + ' ') < 0) return false;
+  if (H.eraF !== 'ALL' && it.eraK !== H.eraF) return false;
+  if (H.venue !== 'ALL' && it.site !== H.venue) return false;
+  if (H.typeF !== 'ALL' && it.typeK !== H.typeF) return false;
+  if (H.gradeF !== 'ALL' && it.grade !== H.gradeF) return false;
   if (H.minScore && !(it.score >= H.minScore)) return false;
   if (H.minAlt && !(it.alt >= H.minAlt)) return false;
   var mk = KS[it.id];
@@ -92,7 +100,8 @@ function sorted(a){
     alt:function(x, y){ return (y.alt || -1) - (x.alt || -1); },
     bidlo:function(x, y){ return (x.bid == null ? big : x.bid) - (y.bid == null ? big : y.bid); },
     bidhi:function(x, y){ return (y.bid == null ? -1 : y.bid) - (x.bid == null ? -1 : x.bid); },
-    value:function(x, y){ return gap(y) - gap(x); }
+    value:function(x, y){ return gap(y) - gap(x); },
+    newest:function(x, y){ return (y.seen ? +y.seen : 0) - (x.seen ? +x.seen : 0); }
   }[H.sort];
   return a.slice().sort(f);
 }
@@ -192,7 +201,7 @@ function renderHunt(){
   if (s && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); H.limit += 40; var y = scrollY; renderHunt(); scrollTo(0, y); } }, {rootMargin:'800px'}); io.observe(s); }
   $('#b-hunt').textContent = all; $('#b-short').textContent = kept || '';
 }
-function activeCount(){ return (H.minScore ? 1 : 0) + (H.minAlt ? 1 : 0) + (H.onlyPhoto ? 1 : 0) + (H.marks === 'must' ? 1 : 0); }
+function activeCount(){ return (H.minScore ? 1 : 0) + (H.minAlt ? 1 : 0) + (H.onlyPhoto ? 1 : 0) + (H.marks === 'must' ? 1 : 0) + ['lane','eraF','venue','typeF','gradeF'].filter(function(k){ return H[k] !== 'ALL'; }).length; }
 function renderShort(){
   var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; });
   var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of 14 Dec; max bid = ' + H.pct + '% of Alt last sold.</p>';
@@ -280,6 +289,14 @@ function zoom(it, k){
 function openFilters(){
   var g = function(lab, key, opts){ return '<div class="fg"><div class="lab">' + lab + '</div><div class="opts">' + opts.map(function(o){ return '<button class="pill" type="button" data-hk="' + key + '" data-hv="' + o[0] + '" aria-pressed="' + (String(H[key]) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; };
   var h = g('Sort by', 'sort', SORTS);
+  var pool = H.items.filter(function(it){ return inSrc(it, H.src); });
+  var opts = function(key, list){ var out = [['ALL','All (' + pool.length + ')']]; list.forEach(function(o){ var n = pool.filter(o[2]).length; if (n || String(H[key]) === o[0]) out.push([o[0], o[1] + ' (' + n + ')']); }); return out; };
+  var uniq = function(f){ var m = {}; pool.forEach(function(it){ var v = f(it); if (v) m[v] = 1; }); return Object.keys(m).sort(); };
+  h += g('Lane', 'lane', opts('lane', [['lane-1','Lane 1',function(it){ return / ?lane-1\b/.test(it.lane); }],['lane-2','Lane 2',function(it){ return /lane-2\b/.test(it.lane); }],['rh-main','RH-MAIN',function(it){ return /rh-main/.test(it.lane); }],['psa9-pilot','PSA 9 pilot',function(it){ return /psa9-pilot/.test(it.lane); }]]));
+  h += g('Era', 'eraF', opts('eraF', [['vintage','Vintage',function(it){ return it.eraK === 'vintage'; }],['modern','Modern',function(it){ return it.eraK === 'modern'; }]]));
+  h += g('Venue', 'venue', opts('venue', uniq(function(it){ return it.site; }).map(function(v){ return [v, v, function(it){ return it.site === v; }]; })));
+  h += g('Type', 'typeF', opts('typeF', [['auction','Auction',function(it){ return it.typeK === 'auction'; }],['buynow','Buy it now',function(it){ return it.typeK === 'buynow'; }]]));
+  h += g('Grade', 'gradeF', opts('gradeF', uniq(function(it){ return it.grade; }).sort(function(a, b){ return b.localeCompare(a, 'en', {numeric:true}); }).map(function(v){ return [v, v, function(it){ return it.grade === v; }]; })));
   h += g('Harsh score at least', 'minScore', [[0,'Any'],[880,'880'],[900,'900'],[920,'920'],[940,'940']]);
   h += g('Alt last sold at least', 'minAlt', [[0,'Any'],[50,'$50'],[100,'$100'],[200,'$200'],[1000,'$1,000']]);
   h += g('Max bid = share of Alt last sold', 'pct', [[60,'60%'],[70,'70%'],[80,'80%'],[90,'90%']]);
@@ -305,7 +322,8 @@ document.addEventListener('click', function(e){
   if ((t = e.target.closest('[data-hsrc]'))) { H.src = t.getAttribute('data-hsrc'); H.limit = 40; H.page = 0; A.render(); return; }
   if ((t = e.target.closest('[data-lay]'))) { H.layout = t.getAttribute('data-lay'); save(); A.render(); return; }
   if ((t = e.target.closest('[data-pg]'))) { H.page += +t.getAttribute('data-pg'); A.render(); scrollTo(0, 0); return; }
-  if (e.target.closest('#hclr')) { H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.q = ''; $('#q').value = ''; A.render(); return; }
+  if (e.target.closest('#hclr')) { H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.q = ''; $('#q').value = ''; A.render(); return; }
+  if (e.target.closest('#freset') && (A.S.tab === 'hunt' || A.S.tab === 'short')) { e.stopImmediatePropagation(); e.preventDefault(); H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.marks = 'all'; H.sort = 'score'; H.limit = 40; H.page = 0; save(); A.render(); openFilters(); return; }
   if ((t = e.target.closest('[data-hk]'))) {
     var k = t.getAttribute('data-hk'), v = t.getAttribute('data-hv');
     H[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v;
