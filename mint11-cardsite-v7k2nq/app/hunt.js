@@ -18,6 +18,7 @@ try { KS = JSON.parse(localStorage.getItem('ch-keep') || '{}'); } catch(e) {}
 function setKS(id, v){ if (KS[id] === v) delete KS[id]; else KS[id] = v; try { localStorage.setItem('ch-keep', JSON.stringify(KS)); } catch(e) {} }
 
 function band(s){ if (s == null) return ''; return s >= 950 ? 'TAG 10 band' : s >= 900 ? 'TAG 9 band' : s >= 850 ? 'TAG 8.5 band' : s >= 800 ? 'TAG 8 band' : s >= 750 ? 'TAG 7.5 band' : s >= 700 ? 'TAG 7 band' : 'below TAG 7'; }
+function gk(l){ return !l ? null : l.g ? 'g16' : l.ng ? 'ng' : 'harsh'; }
 function sc(s){ return s == null ? '' : (s % 1 ? s.toFixed(1) : String(s)); }
 function fmtDate(iso){ if (!iso) return ''; var d = new Date(iso + 'T12:00:00Z'); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }
 function eraOf(title){ var m = /^(\d{4})/.exec(title || ''); if (!m) return ''; var y = +m[1]; return (y <= 2009 ? 'Vintage' : 'Modern') + ' · ' + y; }
@@ -34,11 +35,11 @@ function build(D, lots, G){
     var alt = l ? l.alt : (/last sold \$([\d,]+)/i.exec(c.priceSub) ? +(/last sold \$([\d,]+)/i.exec(c.priceSub)[1].replace(/,/g, '')) : null);
     var altLine = c.priceSub || '';
     return {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade, lane:c.lane || '', seen:c.seen || null, eraK:c.era || '',
-      score:l ? l.harsh : (c.score || null), reads:l ? l.reads : [], blind:l ? l.blind : null, scoreKind:l ? 'harsh' : 'tag',
+      score:l ? (l.g ? l.g.score : l.ng ? null : l.harsh) : (c.score || null), reads:l && !l.g && !l.ng ? l.reads : [], blind:l && !l.g && !l.ng ? l.blind : null, scoreKind:l ? gk(l) : 'tag', g:l ? l.g || null : null, ng:l ? l.ng || null : null, harsh:l ? l.harsh : null,
       alt:alt, altLine:altLine, altDate:l ? l.sale_date : null, nSales:l ? l.n_sales : null, altNote:l ? l.alt_note : '',
       bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
       close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, hist:c.hist, page:c.page,
-      subs:c.subs, expected:c.expected, cmeas:c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike,
+      subs:l && l.g ? l.g.subs : c.subs, expected:c.expected, cmeas:l && l.g ? l.g.cmeas : c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike,
       lot:lotNo || '', photoW:l ? l.photo_w : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
   }
   D.cards.forEach(function(c){ items.push(fromSite(c, 'main')); });
@@ -46,7 +47,7 @@ function build(D, lots, G){
   (lots || []).forEach(function(l){
     if (used[l.lot]) return;
     items.push({id:'lot-' + l.lot, kind:'lot', section:'lot257', title:l.card + ' PSA 8', site:'Fanatics', type:'auction', era:eraOf(l.card), grade:'PSA 8', lane:'', seen:null,
-      score:l.harsh, reads:l.reads, blind:l.blind, scoreKind:'harsh', alt:l.alt, altDate:l.sale_date, nSales:l.n_sales, altNote:l.alt_note,
+      score:l.g ? l.g.score : l.ng ? null : l.harsh, reads:l.g || l.ng ? [] : l.reads, blind:l.g || l.ng ? null : l.blind, scoreKind:gk(l), g:l.g || null, ng:l.ng || null, harsh:l.harsh, subs:l.g ? l.g.subs : null, cmeas:l.g ? l.g.cmeas : null, alt:l.alt, altDate:l.sale_date, nSales:l.n_sales, altNote:l.alt_note,
       bid:l.bid, bids:l.bids, close:new Date(H.closes), closeText:'Mon 21 Dec from 10:00 Bangkok time · lots close one by one', imgs:[],
       link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
   });
@@ -113,7 +114,7 @@ function flags(it){
     if (!it.alt) f.push(['No PSA 8 sale on Alt', 'r']); else { if (it.alt < 200) f.push(['Under $200 floor', 'w']); if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']); if (it.doubt) f.push(['Alt match in doubt', 'w']); }
     return f;
   }
-  if (it.score == null) f.push(['Not scored', 'w']);
+  if (it.score == null) f.push([it.scoreKind === 'ng' ? 'Not graded' : 'Not scored', 'w']);
   if (it.blindLower) f.push(['Blind check lower', 'r']);
   if (it.spread != null && it.spread >= H.spreadFlag) f.push(['Reads ' + Math.round(it.spread) + ' apart', 'w']);
   if (!it.alt) f.push(['No Alt sale', 'r']);
@@ -135,7 +136,7 @@ function face(it){
   var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
   var gr = it.grade || ((/\b(PSA|TAG|CGC|BGS) ?[\d.]+/i.exec(it.title) || [])[0]) || '';
   var band = it.score != null ? tagBand(it.score) : null;
-  var badge = it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) + (band ? ' · TAG ' + band : '') : 'Not scored';
+  var badge = it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) + (band ? ' · TAG ' + band : '') : it.scoreKind === 'ng' ? 'Not graded' : 'Not scored';
   var name = it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title.replace(/\s*\bNM-MT\b/i, '');
   var bidTxt = it.bid != null ? money(it.bid) : 'n/a', altTxt = it.alt ? money(it.alt) : 'none';
   var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
@@ -227,11 +228,11 @@ function openItem(id, push){
   if (it.review && it.review.length) h += '<div class="blk rvb"><p><b>' + esc(it.rvhead || 'Review') + '</b></p>' + it.review.map(function(r){ return '<p class="' + r.cls + '">' + (r.cls === 'ok' ? '☑ ' : '☐ ') + '<b>' + esc(r.head.replace(/^[☑☐]\s*/, '')) + '</b> ' + esc(r.rest) + '</p>'; }).join('') + '</div>';
   h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">' + (it.type === 'auction' ? 'Auction' : 'Buy Now') + '</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + (it.lot ? '<span class="tag">Lot ' + esc(it.lot) + '</span>' : '') + '<span class="tag">' + (it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : 'Weekly #257') + '</span></div>';
   h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
-  h += '<div class="dscore"><span class="k">' + (it.scoreKind === 'harsh' ? 'Harsh score' : 'TAG score') + '</span> <b>' + (it.score != null ? sc(it.score) + ' · ' + band(it.score) : 'Not scored') + '</b></div>';
+  h += '<div class="dscore"><span class="k">' + (it.scoreKind === 'harsh' ? 'Harsh score' : it.scoreKind === 'g16' ? 'Our grade' : it.scoreKind === 'ng' ? 'Our grade' : 'TAG score') + '</span> <b>' + (it.score != null ? sc(it.score) + ' · ' + band(it.score) : it.scoreKind === 'ng' ? 'Not graded' : 'Not scored') + '</b></div>';
   if (it.reads && it.reads.length) h += '<p class="dline">3 reads ' + it.reads.map(sc).join(' / ') + ' · <b>' + Math.round(it.spread) + ' points apart</b>' + (it.blind ? ' · blind check ' + it.blind.reads.map(sc).join(' / ') + ' (lowest ' + sc(it.blind.harsh) + ')' + (it.blindLower ? ' <span class="tag r">Blind check lower</span>' : '') : '') + '</p>';
-  var subs = it.subs ? esc(it.subs) : it.blind ? '<b>CNTR</b> front ' + esc(it.blind.cntr_front.split('/')[1]) + ' · back ' + esc(it.blind.cntr_back.split('/')[1]) + ' <span class="sep">|</span> <b>CRNR</b> ' + esc(it.blind.corner.split('/')[1]) + ' worn <span class="sep">|</span> <b>EDGE</b> ' + esc(it.blind.edge.split('/')[1]) + ' worn <span class="sep">|</span> <b>SURF</b> ' + esc(it.blind.surface.split('/')[1]) + ' <span class="sep">|</span> <b>GUESS</b> not scored' : '<b>CNTR</b> not scored <span class="sep">|</span> <b>CRNR</b> not scored <span class="sep">|</span> <b>EDGE</b> not scored <span class="sep">|</span> <b>SURF</b> not scored <span class="sep">|</span> <b>GUESS</b> not scored';
+  var subs = it.scoreKind === 'g16' ? it.subs.split(' | ').map(function(p){ var m = /^(\S+) (.*)$/.exec(p); return '<b>' + esc(m[1]) + '</b> ' + esc(m[2]); }).join(' <span class="sep">|</span> ') : it.scoreKind === 'ng' ? esc(it.ng) : it.subs ? esc(it.subs) : it.blind ? '<b>CNTR</b> front ' + esc(it.blind.cntr_front.split('/')[1]) + ' · back ' + esc(it.blind.cntr_back.split('/')[1]) + ' <span class="sep">|</span> <b>CRNR</b> ' + esc(it.blind.corner.split('/')[1]) + ' worn <span class="sep">|</span> <b>EDGE</b> ' + esc(it.blind.edge.split('/')[1]) + ' worn <span class="sep">|</span> <b>SURF</b> ' + esc(it.blind.surface.split('/')[1]) + ' <span class="sep">|</span> <b>GUESS</b> not scored' : '<b>CNTR</b> not scored <span class="sep">|</span> <b>CRNR</b> not scored <span class="sep">|</span> <b>EDGE</b> not scored <span class="sep">|</span> <b>SURF</b> not scored <span class="sep">|</span> <b>GUESS</b> not scored';
   h += '<p class="dsubs">' + subs + '</p>';
-  h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + (it.scoreKind === 'harsh' ? '<p>The harsh score is the <b>lowest of 3 photo reads</b> of the whole card (Frank’s rule: always use the harsher read). It is not the 16-spot corner and edge check.</p>' + (it.blind ? '<p>Blind check (20 lots): 3 more reads without seeing the first score. Centering front ' + esc(it.blind.cntr_front) + ', back ' + esc(it.blind.cntr_back) + ' (first/blind); worn corners ' + esc(it.blind.corner) + '; worn edges ' + esc(it.blind.edge) + '; surface ' + esc(it.blind.surface) + '.</p>' : '') : '<p>TAG-style score from the site’s 16-spot check of all 8 corners and 8 edges, with centering measured (photo estimate, bias subtracted). Surface is not scored.</p>') + '</div></details>';
+  h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + (it.scoreKind === 'g16' ? (it.g.mode === 'wear' ? '<p>Wear-only grade (16 Dec): all 8 corners and 8 edges checked front and back, plus surface, under the locked rule (fleck −4, small chip −15, large chip −30 per corner; edges −1.5 / −6 / −12; surface −10 or −25). This card has no printed border, so centering is not measured and the score is capped at 949 (TAG 9 max).</p>' : '<p>Full grade (16 Dec): all 8 corners and 8 edges checked front and back, surface checked, and centering measured on both faces, under the locked rule. Score = 1000 − 12 per point of front centering over 50 (front worst axis + 1.0) − 4 per point of back centering over 52 − wear points; capped at 949 if anything is charged.</p>') + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'ng' ? '<p>Not graded: ' + esc(it.ng) + '</p>' + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'harsh' ? '<p>The harsh score is the <b>lowest of 3 photo reads</b> of the whole card (Frank’s rule: always use the harsher read). It is not the 16-spot corner and edge check.</p>' + (it.blind ? '<p>Blind check (20 lots): 3 more reads without seeing the first score. Centering front ' + esc(it.blind.cntr_front) + ', back ' + esc(it.blind.cntr_back) + ' (first/blind); worn corners ' + esc(it.blind.corner) + '; worn edges ' + esc(it.blind.edge) + '; surface ' + esc(it.blind.surface) + '.</p>' : '') : '<p>TAG-style score from the site’s 16-spot check of all 8 corners and 8 edges, with centering measured (photo estimate, bias subtracted). Surface is not scored.</p>') + '</div></details>';
   if (it.expected) h += '<p class="dline"><b>Expected regrade:</b> ' + esc(it.expected) + '</p>';
   h += '<div class="blk cbox"><b>Centering</b> ' + (it.cmeas ? esc(it.cmeas) : it.blind ? 'Front L/R ' + esc(it.blind.cntr_front.split('/')[1]) + ' (larger side %) · Back L/R ' + esc(it.blind.cntr_back.split('/')[1]) + ' · T/B not measured' : 'Front L/R not measured · T/B not measured · Back L/R not measured · T/B not measured') + '</div>';
   h += '<p class="dline"><b>Slab now:</b> ' + esc(it.slab || it.grade) + '</p>';
@@ -297,7 +298,7 @@ function openFilters(){
   h += g('Venue', 'venue', opts('venue', uniq(function(it){ return it.site; }).map(function(v){ return [v, v, function(it){ return it.site === v; }]; })));
   h += g('Type', 'typeF', opts('typeF', [['auction','Auction',function(it){ return it.typeK === 'auction'; }],['buynow','Buy it now',function(it){ return it.typeK === 'buynow'; }]]));
   h += g('Grade', 'gradeF', opts('gradeF', uniq(function(it){ return it.grade; }).sort(function(a, b){ return b.localeCompare(a, 'en', {numeric:true}); }).map(function(v){ return [v, v, function(it){ return it.grade === v; }]; })));
-  h += g('Harsh score at least', 'minScore', [[0,'Any'],[880,'880'],[900,'900'],[920,'920'],[940,'940']]);
+  h += g('Score at least', 'minScore', [[0,'Any'],[880,'880'],[900,'900'],[920,'920'],[940,'940']]);
   h += g('Alt last sold at least', 'minAlt', [[0,'Any'],[50,'$50'],[100,'$100'],[200,'$200'],[1000,'$1,000']]);
   h += g('Max bid = share of Alt last sold', 'pct', [[60,'60%'],[70,'70%'],[80,'80%'],[90,'90%']]);
   h += g('Flag reads that are apart by', 'spreadFlag', [[30,'30+'],[40,'40+'],[50,'50+'],[60,'60+']]);
