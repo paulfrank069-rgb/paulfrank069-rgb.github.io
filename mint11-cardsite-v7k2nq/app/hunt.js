@@ -3,10 +3,10 @@
 'use strict';
 var A = window.APP, $ = A.$, $$ = A.$$, esc = A.esc, money = A.money;
 var H = {items:[], byId:{}, ready:false, q:'', limit:40,
-  src:'ALL', minScore:0, minAlt:0, hideSkipped:true, marks:'hide', onlyPhoto:false, sort:'score',
+  src:'ALL', minScore:0, minAlt:0, hideSkipped:false, marks:'all', onlyPhoto:false, sort:'score',
   layout:'2', mode:'infinite', page:0, pct:80, spreadFlag:50};
 var URLP = new URLSearchParams(location.search);
-try { var sv = JSON.parse(localStorage.getItem('ch-hunt') || '{}'); ['layout','sort','pct','spreadFlag','hideSkipped','marks'].forEach(function(k){ if (sv[k] != null) H[k] = sv[k]; }); if (sv.marks == null && sv.hideSkipped === false) H.marks = 'all'; } catch(e) {}
+try { var sv = JSON.parse(localStorage.getItem('ch-hunt') || '{}'); ['layout','sort','pct','spreadFlag','hideSkipped','marks'].forEach(function(k){ if (sv[k] != null) H[k] = sv[k]; }); if (H.marks !== 'must') H.marks = 'all'; } catch(e) {}
 if (URLP.get('layout')) H.layout = URLP.get('layout');
 if (URLP.get('mode')) H.mode = URLP.get('mode');
 function save(){ try { localStorage.setItem('ch-hunt', JSON.stringify({layout:H.layout, sort:H.sort, pct:H.pct, spreadFlag:H.spreadFlag, marks:H.marks})); } catch(e) {} }
@@ -75,9 +75,7 @@ function match(it){
   if (H.minScore && !(it.score >= H.minScore)) return false;
   if (H.minAlt && !(it.alt >= H.minAlt)) return false;
   var mk = KS[it.id];
-  if (H.marks === 'hide' && mk === 'skip') return false;
   if (H.marks === 'must' && mk !== 'keep') return false;
-  if (H.marks === 'disc' && mk !== 'skip') return false;
   if (H.onlyPhoto && !it.imgs.length) return false;
   if (H.q) { var ws = H.q.toLowerCase().split(/\s+/).filter(Boolean); for (var i = 0; i < ws.length; i++) if (it.q.indexOf(ws[i]) < 0) return false; }
   return true;
@@ -118,26 +116,47 @@ function photoHtml(it, cls){
   if (it.imgs[0]) return '<img src="' + esc(it.imgs[0].src) + '" alt="" loading="lazy" decoding="async">';
   return '<div class="nophoto"><b>Photo on Fanatics</b><span>Lot ' + esc(it.lot) + '</span></div>';
 }
+var STAR = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" stroke-width="2" stroke-linejoin="round"></path></svg>';
+function tagBand(s){ return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : null; }
+function altQuery(it){
+  var t = (it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title).replace(/\bNM-MT\b|\bPSA ?\d+(\.\d)?\b|\bpokemon\b/gi, ' ').replace(/[#]/g, ' ').replace(/\s+/g, ' ').trim();
+  return 'https://alt.xyz/browse?query=' + encodeURIComponent(t + ' PSA 8') + '&soldListings=true&sortBy=newest_first';
+}
 function face(it){
-  var l = A.left(it.close), ks = KS[it.id];
-  var scoreTxt = it.kind === 'tag' ? it.grade : it.score != null ? sc(it.score) : 'Not scored';
-  var bidTxt = it.bid != null ? money(it.bid) : 'Not on file';
-  var maxTxt = it.maxBid != null ? money(it.maxBid) : 'No max (no Alt sale)';
+  var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
+  var gr = it.grade || ((/\b(PSA|TAG|CGC|BGS) ?[\d.]+/i.exec(it.title) || [])[0]) || '';
+  var band = it.score != null ? tagBand(it.score) : null;
+  var badge = it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) + (band ? ' · TAG ' + band : '') : 'Not scored';
+  var name = it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title.replace(/\s*\bNM-MT\b/i, '');
+  var bidTxt = it.bid != null ? money(it.bid) : 'n/a', altTxt = it.alt ? money(it.alt) : 'none';
   var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
+  var maxTxt = it.maxBid != null ? '~' + money(it.maxBid) : 'none';
+  var ends = endTxt(it.close);
   var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
-  var kb = '<div class="ks"><button type="button" class="kbtn' + (ks === 'keep' ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + (ks === 'keep') + '" aria-label="Must bid">★ Must bid</button><button type="button" class="sbtn' + (ks === 'skip' ? ' on' : '') + '" data-skip="' + esc(it.id) + '" aria-pressed="' + (ks === 'skip') + '" aria-label="Discard">Discard</button></div>';
-  var src = it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : it.section === 'tag' ? 'Gempire TAG · ' + it.site : 'Weekly #257';
-  var altK = it.kind === 'tag' ? 'PSA 8' : 'Alt', bidK = it.kind === 'tag' ? 'Bid 16 Dec' : 'Bid 14 Dec', maxK = it.kind === 'tag' ? 'Suggested max' : 'Max';
+  var kb = '<button type="button" class="kstar' + (on ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + on + '" aria-label="Must bid" title="Must bid">' + STAR + '</button>';
+  var lotA = it.link && it.link.href ? '<a href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + (it.lot ? 'Lot ' + esc(it.lot) : esc(it.site || '') + ' lot') + ' ↗</a>' : '';
+  var links = '<span class="mlinks"><a href="' + esc(altQuery(it)) + '" target="_blank" rel="noopener">Alt sold ↗</a>' + lotA + '</span>';
+  var asof = it.kind === 'tag' ? '16 Dec' : '14 Dec';
   if (H.layout === 'list') {
-    return '<article class="hrow' + (ks === 'keep' ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="hph">' + photoHtml(it) + '</div><div class="hb"><div class="ht">' + esc(it.title) + '</div>' +
-      '<div class="hl1"><span class="hsc' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + scoreTxt + '</span><span class="hsrc">' + src + (it.lot ? ' · lot ' + esc(it.lot) : '') + '</span></div>' +
-      '<div class="hnums"><span>Bid <b>' + bidTxt + '</b></span><span>' + maxK + ' <b class="' + (over ? 'loss' : '') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</b></span><span>' + altK + ' <b>' + (it.alt ? money(it.alt) : 'none') + '</b></span><span>' + (l ? esc(l.t) : '') + '</span></div>' +
-      (fl ? '<div class="hfl">' + fl + '</div>' : '') + kb + '</div></article>';
+    return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
+      '<div class="mmid"><span class="mnm">' + esc(name) + '</span>' +
+      '<span class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + (l ? esc(l.t) : '') + (it.site ? ' · ' + esc(it.site) : '') + '</span></span>' +
+      '<span class="malt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>' +
+      (fl ? '<span class="hfl">' + fl + '</span>' : '') + links + '</div>' +
+      '<div class="mright"><span class="mcap">CURRENT BID</span><b class="mbid">' + bidTxt + '</b><span class="masof">' + asof + '</span>' + kb + '</div></article>';
   }
-  return '<article class="hc' + (ks === 'keep' ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="hph">' + photoHtml(it) + (l ? '<span class="tm ' + l.c + '">' + esc(l.t) + '</span>' : '') + '<span class="hsc' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + scoreTxt + '</span></div>' +
-    '<div class="hb"><div class="ht">' + esc(it.title) + '</div><div class="hsrc">' + src + (it.lot ? ' · lot ' + esc(it.lot) : '') + '</div>' +
-    '<dl class="hk"><div><dt>' + bidK + '</dt><dd>' + bidTxt + '</dd></div><div><dt>' + (it.kind === 'tag' ? 'Suggested max' : 'Max bid') + '</dt><dd class="' + (over ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</dd></div><div><dt>' + (it.kind === 'tag' ? 'Alt PSA 8' : 'Alt last sold') + '</dt><dd>' + (it.alt ? money(it.alt) : 'None') + '</dd></div></dl>' +
-    (fl ? '<div class="hfl">' + fl + '</div>' : '') + kb + '</div></article>';
+  return '<article class="mc' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mph">' + photoHtml(it) +
+    (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
+    '<div class="mnm">' + esc(name) + '</div>' +
+    '<div class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' +
+    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div><div class="r"><span class="mcap">' + (it.kind === 'tag' ? 'ALT PSA 8 SOLD' : 'ALT SOLD') + '</span><b>' + altTxt + '</b></div></div>' +
+    '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
+    (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + '</article>';
+}
+function shortDate(s){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? 'sold ' + (+m[3]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] : s; }
+function endTxt(d){
+  if (!d || isNaN(+d)) return '';
+  try { return 'ends ' + new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Bangkok', weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false}).format(d).replace(',', ''); } catch(e) { return ''; }
 }
 
 /* ---------- views ---------- */
@@ -173,14 +192,13 @@ function renderHunt(){
   if (s && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); H.limit += 40; var y = scrollY; renderHunt(); scrollTo(0, y); } }, {rootMargin:'800px'}); io.observe(s); }
   $('#b-hunt').textContent = all; $('#b-short').textContent = kept || '';
 }
-function activeCount(){ return (H.minScore ? 1 : 0) + (H.minAlt ? 1 : 0) + (H.onlyPhoto ? 1 : 0) + (H.marks === 'hide' ? 0 : 1); }
+function activeCount(){ return (H.minScore ? 1 : 0) + (H.minAlt ? 1 : 0) + (H.onlyPhoto ? 1 : 0) + (H.marks === 'must' ? 1 : 0); }
 function renderShort(){
   var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; });
-  var skipped = H.items.filter(function(it){ return KS[it.id] === 'skip'; }).length;
   var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of 14 Dec; max bid = ' + H.pct + '% of Alt last sold.</p>';
-  if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ★ Must bid on a card in Hunt.' + (skipped ? '<br>' + skipped + ' discarded.' : '') + '</div>'; return; }
+  if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ☆ on a card in Hunt.</div>'; return; }
   var tot = kept.reduce(function(s, it){ return s + (it.bid || 0); }, 0), totMax = kept.reduce(function(s, it){ return s + (it.maxBid || 0); }, 0);
-  h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">' + skipped + ' discarded</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + money(tot) + '</span><span class="x">Max bids add up to ' + money(totMax) + '</span></div></div>';
+  h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">Saved on this phone</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + money(tot) + '</span><span class="x">Max bids add up to ' + money(totMax) + '</span></div></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
     return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? money(it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.alt ? money(it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
@@ -267,8 +285,8 @@ function openFilters(){
   h += g('Max bid = share of Alt last sold', 'pct', [[60,'60%'],[70,'70%'],[80,'80%'],[90,'90%']]);
   h += g('Flag reads that are apart by', 'spreadFlag', [[30,'30+'],[40,'40+'],[50,'50+'],[60,'60+']]);
   h += g('Photos', 'onlyPhoto', [[false,'All cards'],[true,'Only with photos']]);
-  var nk = H.items.filter(function(it){ return KS[it.id] === 'keep'; }).length, nd = H.items.filter(function(it){ return KS[it.id] === 'skip'; }).length;
-  h += g('Your marks', 'marks', [['hide','Hide discarded'],['must','Must bid only (' + nk + ')'],['disc','Discarded only (' + nd + ')'],['all','Show all']]);
+  var nk = H.items.filter(function(it){ return KS[it.id] === 'keep'; }).length;
+  h += g('Your marks', 'marks', [['all','All cards'],['must','Must bid only (' + nk + ')']]);
   h += '<p class="asof">Cutoffs are yours to choose; nothing is filtered out until you pick one.</p>';
   $('#fbody').innerHTML = h;
   $('#fshow').textContent = 'Show ' + H.items.filter(match).length + ' cards';
@@ -279,7 +297,6 @@ function openFilters(){
 document.addEventListener('click', function(e){
   var t;
   if ((t = e.target.closest('[data-keep]'))) { e.stopPropagation(); setKS(t.getAttribute('data-keep'), 'keep'); A.render(); if ($('#dsheet').open && H.open) openItem(H.open, false); return; }
-  if ((t = e.target.closest('[data-skip]'))) { e.stopPropagation(); setKS(t.getAttribute('data-skip'), 'skip'); A.toast(KS[t.getAttribute('data-skip')] ? 'Discarded' + (H.marks === 'hide' ? ' · hidden from Hunt' : '') : 'Back in Hunt'); A.render(); return; }
   if (A.S.tab !== 'hunt' && A.S.tab !== 'short' && !$('#dsheet').open) return;
   if ((t = e.target.closest('[data-zoom]'))) { zoom(H.byId[H.open], +t.getAttribute('data-zoom')); return; }
   if (e.target.closest('#dhb')) { var hh = $('#dhist'); if (hh) hh.scrollIntoView({behavior:'smooth'}); return; }
