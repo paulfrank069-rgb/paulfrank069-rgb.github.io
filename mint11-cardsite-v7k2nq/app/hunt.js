@@ -1,0 +1,313 @@
+/* Card Hunt: one list of every card to decide on (site cards + Fanatics Weekly #257 lots), shortlist and compare. */
+(function(){
+'use strict';
+var A = window.APP, $ = A.$, $$ = A.$$, esc = A.esc, money = A.money;
+var H = {items:[], byId:{}, ready:false, q:'', limit:40,
+  src:'ALL', minScore:0, minAlt:0, hideSkipped:true, marks:'hide', onlyPhoto:false, sort:'score',
+  layout:'2', mode:'infinite', page:0, pct:80, spreadFlag:50};
+var URLP = new URLSearchParams(location.search);
+try { var sv = JSON.parse(localStorage.getItem('ch-hunt') || '{}'); ['layout','sort','pct','spreadFlag','hideSkipped','marks'].forEach(function(k){ if (sv[k] != null) H[k] = sv[k]; }); if (sv.marks == null && sv.hideSkipped === false) H.marks = 'all'; } catch(e) {}
+if (URLP.get('layout')) H.layout = URLP.get('layout');
+if (URLP.get('mode')) H.mode = URLP.get('mode');
+function save(){ try { localStorage.setItem('ch-hunt', JSON.stringify({layout:H.layout, sort:H.sort, pct:H.pct, spreadFlag:H.spreadFlag, marks:H.marks})); } catch(e) {} }
+
+/* keep / skip: a per-phone list of ids, nothing else */
+var KS = {};
+try { KS = JSON.parse(localStorage.getItem('ch-keep') || '{}'); } catch(e) {}
+function setKS(id, v){ if (KS[id] === v) delete KS[id]; else KS[id] = v; try { localStorage.setItem('ch-keep', JSON.stringify(KS)); } catch(e) {} }
+
+function band(s){ if (s == null) return ''; return s >= 950 ? 'TAG 10 band' : s >= 900 ? 'TAG 9 band' : s >= 850 ? 'TAG 8.5 band' : s >= 800 ? 'TAG 8 band' : s >= 750 ? 'TAG 7.5 band' : s >= 700 ? 'TAG 7 band' : 'below TAG 7'; }
+function sc(s){ return s == null ? '' : (s % 1 ? s.toFixed(1) : String(s)); }
+function fmtDate(iso){ if (!iso) return ''; var d = new Date(iso + 'T12:00:00Z'); return d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'}); }
+function eraOf(title){ var m = /^(\d{4})/.exec(title || ''); if (!m) return ''; var y = +m[1]; return (y <= 2009 ? 'Vintage' : 'Modern') + ' · ' + y; }
+
+/* ---------- build the list ---------- */
+function build(D, lots, G){
+  var items = [], byLot = {};
+  (lots || []).forEach(function(l){ byLot[l.lot] = l; });
+  var used = {};
+  function fromSite(c, section){
+    var lotNo = (/lot ([0-9A-Z]+)/.exec(c.lot || '') || [])[1];
+    var l = lotNo ? byLot[lotNo] : null;
+    if (l) used[lotNo] = 1;
+    var alt = l ? l.alt : (/last sold \$([\d,]+)/i.exec(c.priceSub) ? +(/last sold \$([\d,]+)/i.exec(c.priceSub)[1].replace(/,/g, '')) : null);
+    var altLine = c.priceSub || '';
+    return {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade,
+      score:l ? l.harsh : (c.score || null), reads:l ? l.reads : [], blind:l ? l.blind : null, scoreKind:l ? 'harsh' : 'tag',
+      alt:alt, altLine:altLine, altDate:l ? l.sale_date : null, nSales:l ? l.n_sales : null, altNote:l ? l.alt_note : '',
+      bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
+      close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, hist:c.hist, page:c.page,
+      subs:c.subs, expected:c.expected, cmeas:c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike,
+      lot:lotNo || '', photoW:l ? l.photo_w : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
+  }
+  D.cards.forEach(function(c){ items.push(fromSite(c, 'main')); });
+  D.review.forEach(function(c){ items.push(fromSite(c, 'review')); });
+  (lots || []).forEach(function(l){
+    if (used[l.lot]) return;
+    items.push({id:'lot-' + l.lot, kind:'lot', section:'lot257', title:l.card + ' PSA 8', site:'Fanatics', type:'auction', era:eraOf(l.card), grade:'PSA 8',
+      score:l.harsh, reads:l.reads, blind:l.blind, scoreKind:'harsh', alt:l.alt, altDate:l.sale_date, nSales:l.n_sales, altNote:l.alt_note,
+      bid:l.bid, bids:l.bids, close:new Date(H.closes), closeText:'Mon 21 Dec from 10:00 Bangkok time · lots close one by one', imgs:[],
+      link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
+  });
+  ((G && G.lots) || []).forEach(function(g){
+    items.push({id:g.id, kind:'tag', section:'tag', title:g.title, site:g.site, type:'auction', era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + g.grade, tagGrade:+g.grade,
+      score:null, reads:[], blind:null, scoreKind:'tag', alt:g.psa8, altBasis:'PSA 8', comps:g.comps || [], nSales:g.n, thin:g.n < 3, tagDoubt:g.doubt,
+      bid:g.bid, bids:g.bids, bidAsOf:G.asof, close:new Date(g.end), imgs:[{src:g.thumb, full:g.image, alt:g.title}],
+      link:{href:g.url, text:'Open on ' + g.site}, lot:'', q:(g.title + ' ' + g.q + ' tag gempire').toLowerCase()});
+  });
+  items.forEach(function(it){
+    it.spread = it.reads && it.reads.length ? Math.max.apply(null, it.reads) - Math.min.apply(null, it.reads) : null;
+    it.maxBid = it.alt ? it.alt * H.pct / 100 : null;
+    it.doubt = !!it.tagDoubt || /^(variant doubt|not found)/.test(it.altNote || '') || /unconfirmed|doubtful/i.test(it.altLine || '');
+    it.blindLower = !!(it.blind && it.blind.harsh != null && it.score != null && it.blind.harsh < it.score);
+    it.small = !it.imgs.length ? false : (it.kind !== 'site' || !!it.lot);
+    byId(it);
+  });
+  return items;
+}
+function byId(it){ H.byId[it.id] = it; }
+function recalc(){ H.items.forEach(function(it){ it.maxBid = it.alt ? it.alt * H.pct / 100 : null; }); }
+
+/* ---------- filter + sort ---------- */
+var SORTS = [['score','Score, highest first'],['close','Ending soonest'],['value','Best value (Alt sold minus bid)'],['bidlo','Price, low to high'],['bidhi','Price, high to low'],['room','Most room under max bid'],['alt','Alt last sold, high first']];
+function match(it){
+  if (!inSrc(it, H.src)) return false;
+  if (H.minScore && !(it.score >= H.minScore)) return false;
+  if (H.minAlt && !(it.alt >= H.minAlt)) return false;
+  var mk = KS[it.id];
+  if (H.marks === 'hide' && mk === 'skip') return false;
+  if (H.marks === 'must' && mk !== 'keep') return false;
+  if (H.marks === 'disc' && mk !== 'skip') return false;
+  if (H.onlyPhoto && !it.imgs.length) return false;
+  if (H.q) { var ws = H.q.toLowerCase().split(/\s+/).filter(Boolean); for (var i = 0; i < ws.length; i++) if (it.q.indexOf(ws[i]) < 0) return false; }
+  return true;
+}
+function inSrc(it, s){ return s === 'ALL' ? it.section !== 'tag' : s === 'lot257' ? !!it.lot : it.section === s; }
+function gap(it){ return it.alt && it.bid != null ? it.alt - it.bid : -1e12; }
+function room(it){ return it.maxBid != null && it.bid != null ? it.maxBid - it.bid : -1e12; }
+function scoreVal(it){ return it.score != null ? it.score : it.tagGrade ? it.tagGrade * 100 : -1; }
+function sorted(a){
+  var big = 1e15, f = {
+    score:function(x, y){ return scoreVal(y) - scoreVal(x); },
+    room:function(x, y){ return room(y) - room(x); },
+    close:function(x, y){ return (x.close ? +x.close : big) - (y.close ? +y.close : big) || ((y.score || 0) - (x.score || 0)); },
+    alt:function(x, y){ return (y.alt || -1) - (x.alt || -1); },
+    bidlo:function(x, y){ return (x.bid == null ? big : x.bid) - (y.bid == null ? big : y.bid); },
+    bidhi:function(x, y){ return (y.bid == null ? -1 : y.bid) - (x.bid == null ? -1 : x.bid); },
+    value:function(x, y){ return gap(y) - gap(x); }
+  }[H.sort];
+  return a.slice().sort(f);
+}
+
+/* ---------- card face ---------- */
+function flags(it){
+  var f = [];
+  if (it.kind === 'tag') {
+    if (!it.alt) f.push(['No PSA 8 sale on Alt', 'r']); else { if (it.alt < 200) f.push(['Under $200 floor', 'w']); if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']); if (it.doubt) f.push(['Alt match in doubt', 'w']); }
+    return f;
+  }
+  if (it.score == null) f.push(['Not scored', 'w']);
+  if (it.blindLower) f.push(['Blind check lower', 'r']);
+  if (it.spread != null && it.spread >= H.spreadFlag) f.push(['Reads ' + Math.round(it.spread) + ' apart', 'w']);
+  if (!it.alt) f.push(['No Alt sale', 'r']);
+  else if (it.doubt) f.push(['Alt match in doubt', 'w']);
+  if (it.photoW && it.photoW < 1100 && it.imgs.length) f.push(['Small photo', 'w']);
+  return f;
+}
+function photoHtml(it, cls){
+  if (it.imgs[0]) return '<img src="' + esc(it.imgs[0].src) + '" alt="" loading="lazy" decoding="async">';
+  return '<div class="nophoto"><b>Photo on Fanatics</b><span>Lot ' + esc(it.lot) + '</span></div>';
+}
+function face(it){
+  var l = A.left(it.close), ks = KS[it.id];
+  var scoreTxt = it.kind === 'tag' ? it.grade : it.score != null ? sc(it.score) : 'Not scored';
+  var bidTxt = it.bid != null ? money(it.bid) : 'Not on file';
+  var maxTxt = it.maxBid != null ? money(it.maxBid) : 'No max (no Alt sale)';
+  var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
+  var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
+  var kb = '<div class="ks"><button type="button" class="kbtn' + (ks === 'keep' ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + (ks === 'keep') + '" aria-label="Must bid">★ Must bid</button><button type="button" class="sbtn' + (ks === 'skip' ? ' on' : '') + '" data-skip="' + esc(it.id) + '" aria-pressed="' + (ks === 'skip') + '" aria-label="Discard">Discard</button></div>';
+  var src = it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : it.section === 'tag' ? 'Gempire TAG · ' + it.site : 'Weekly #257';
+  var altK = it.kind === 'tag' ? 'PSA 8' : 'Alt', bidK = it.kind === 'tag' ? 'Bid 16 Dec' : 'Bid 14 Dec', maxK = it.kind === 'tag' ? 'Suggested max' : 'Max';
+  if (H.layout === 'list') {
+    return '<article class="hrow' + (ks === 'keep' ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="hph">' + photoHtml(it) + '</div><div class="hb"><div class="ht">' + esc(it.title) + '</div>' +
+      '<div class="hl1"><span class="hsc' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + scoreTxt + '</span><span class="hsrc">' + src + (it.lot ? ' · lot ' + esc(it.lot) : '') + '</span></div>' +
+      '<div class="hnums"><span>Bid <b>' + bidTxt + '</b></span><span>' + maxK + ' <b class="' + (over ? 'loss' : '') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</b></span><span>' + altK + ' <b>' + (it.alt ? money(it.alt) : 'none') + '</b></span><span>' + (l ? esc(l.t) : '') + '</span></div>' +
+      (fl ? '<div class="hfl">' + fl + '</div>' : '') + kb + '</div></article>';
+  }
+  return '<article class="hc' + (ks === 'keep' ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="hph">' + photoHtml(it) + (l ? '<span class="tm ' + l.c + '">' + esc(l.t) + '</span>' : '') + '<span class="hsc' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + scoreTxt + '</span></div>' +
+    '<div class="hb"><div class="ht">' + esc(it.title) + '</div><div class="hsrc">' + src + (it.lot ? ' · lot ' + esc(it.lot) : '') + '</div>' +
+    '<dl class="hk"><div><dt>' + bidK + '</dt><dd>' + bidTxt + '</dd></div><div><dt>' + (it.kind === 'tag' ? 'Suggested max' : 'Max bid') + '</dt><dd class="' + (over ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</dd></div><div><dt>' + (it.kind === 'tag' ? 'Alt PSA 8' : 'Alt last sold') + '</dt><dd>' + (it.alt ? money(it.alt) : 'None') + '</dd></div></dl>' +
+    (fl ? '<div class="hfl">' + fl + '</div>' : '') + kb + '</div></article>';
+}
+
+/* ---------- views ---------- */
+function controls(arr, all){
+  var cnt = function(s){ return H.items.filter(function(it){ return inSrc(it, s); }).length; };
+  var srcs = [['ALL','All PSA'],['lot257','Weekly #257'],['main','Main list'],['review','In review'],['tag','Gempire TAG']];
+  if (!cnt('tag')) { srcs = srcs.filter(function(s){ return s[0] !== 'tag'; }); srcs[0] = ['ALL','All']; }
+  var h = '<div class="hbar">' + srcs.map(function(s){ return '<button class="pill" type="button" data-hsrc="' + s[0] + '" aria-pressed="' + (H.src === s[0]) + '">' + s[1] + '<span class="c">' + cnt(s[0]) + '</span></button>'; }).join('') + '</div>';
+  h += '<div class="sumline"><span>' + arr.length + ' of ' + all + ' · ' + esc(SORTS.filter(function(s){ return s[0] === H.sort; })[0][1]) + '</span><span class="lay" role="group" aria-label="Layout">' +
+    [['2','2 col'],['3','3 col'],['list','List']].map(function(o){ return '<button type="button" data-lay="' + o[0] + '" aria-pressed="' + (H.layout === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
+  return h;
+}
+function renderHunt(){
+  if (!H.ready) { $('#main').innerHTML = '<div class="grid"><div class="skel"></div><div class="skel"></div></div>'; return; }
+  var all = H.items.filter(function(it){ return inSrc(it, H.src); }).length, arr = sorted(H.items.filter(match));
+  var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; }).length;
+  var h = '';
+  if (A.S.offline) h += '<div class="offline">You are offline. These are the cards from the last time the app loaded.</div>';
+  h += controls(arr, all);
+  var shown, pager = '';
+  if (H.mode === 'paging') {
+    var per = 40, pages = Math.max(1, Math.ceil(arr.length / per)); H.page = Math.min(H.page, pages - 1);
+    shown = arr.slice(H.page * per, H.page * per + per);
+    pager = '<div class="pager"><button type="button" data-pg="-1"' + (H.page ? '' : ' disabled') + '>‹ Prev</button><span>Page ' + (H.page + 1) + ' of ' + pages + '</span><button type="button" data-pg="1"' + (H.page < pages - 1 ? '' : ' disabled') + '>Next ›</button></div>';
+  } else if (H.mode === 'all') shown = arr;
+  else shown = arr.slice(0, H.limit);
+  h += arr.length ? '<div class="hgrid l' + H.layout + '">' + shown.map(face).join('') + '</div>' : '<div class="empty">No cards match. <button class="pill" type="button" id="hclr">Clear filters</button></div>';
+  if (H.mode === 'infinite' && arr.length > H.limit) h += '<div id="hsent" class="more" style="text-align:center;line-height:44px">Loading more…</div>';
+  h += pager;
+  $('#main').innerHTML = h;
+  $('#fcount').textContent = activeCount() ? 'Filters · ' + activeCount() : 'Sort';
+  var s = $('#hsent');
+  if (s && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); H.limit += 40; var y = scrollY; renderHunt(); scrollTo(0, y); } }, {rootMargin:'800px'}); io.observe(s); }
+  $('#b-hunt').textContent = all; $('#b-short').textContent = kept || '';
+}
+function activeCount(){ return (H.minScore ? 1 : 0) + (H.minAlt ? 1 : 0) + (H.onlyPhoto ? 1 : 0) + (H.marks === 'hide' ? 0 : 1); }
+function renderShort(){
+  var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; });
+  var skipped = H.items.filter(function(it){ return KS[it.id] === 'skip'; }).length;
+  var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of 14 Dec; max bid = ' + H.pct + '% of Alt last sold.</p>';
+  if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ★ Must bid on a card in Hunt.' + (skipped ? '<br>' + skipped + ' discarded.' : '') + '</div>'; return; }
+  var tot = kept.reduce(function(s, it){ return s + (it.bid || 0); }, 0), totMax = kept.reduce(function(s, it){ return s + (it.maxBid || 0); }, 0);
+  h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">' + skipped + ' discarded</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + money(tot) + '</span><span class="x">Max bids add up to ' + money(totMax) + '</span></div></div>';
+  h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
+    var l = A.left(it.close);
+    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? money(it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.alt ? money(it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
+  }).join('') + '</tbody></table></div>';
+  $('#main').innerHTML = h;
+}
+
+/* ---------- detail (Frank's layout) ---------- */
+function openItem(id, push){
+  var it = H.byId[id]; if (!it) return;
+  if (it.kind === 'tag') return openTag(it, push);
+  var dl = $('#dsheet'), l = A.left(it.close);
+  $('#dtt').textContent = it.title;
+  var ph = it.imgs.length ? '<div class="dph">' + it.imgs.slice(0, 2).map(function(i, k){ return '<button type="button" data-zoom="' + k + '" aria-label="Zoom ' + (k ? 'back' : 'front') + '"><img src="' + esc(i.src) + '" alt="' + esc(i.alt) + '"></button>'; }).join('') + '</div>'
+    : '<div class="dph none"><div class="nophoto big"><b>Photos are on the Fanatics lot page</b><span>The site has no copy of this lot’s photos yet.</span>' + (it.link ? '<a href="' + esc(it.link.href) + '" target="_blank" rel="noopener">Open lot ' + esc(it.lot) + ' ↗</a>' : '') + '</div></div>';
+  var h = ph;
+  if (it.review && it.review.length) h += '<div class="blk rvb"><p><b>' + esc(it.rvhead || 'Review') + '</b></p>' + it.review.map(function(r){ return '<p class="' + r.cls + '">' + (r.cls === 'ok' ? '☑ ' : '☐ ') + '<b>' + esc(r.head.replace(/^[☑☐]\s*/, '')) + '</b> ' + esc(r.rest) + '</p>'; }).join('') + '</div>';
+  h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">' + (it.type === 'auction' ? 'Auction' : 'Buy Now') + '</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + (it.lot ? '<span class="tag">Lot ' + esc(it.lot) + '</span>' : '') + '<span class="tag">' + (it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : 'Weekly #257') + '</span></div>';
+  h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
+  h += '<div class="dscore"><span class="k">' + (it.scoreKind === 'harsh' ? 'Harsh score' : 'TAG score') + '</span> <b>' + (it.score != null ? sc(it.score) + ' · ' + band(it.score) : 'Not scored') + '</b></div>';
+  if (it.reads && it.reads.length) h += '<p class="dline">3 reads ' + it.reads.map(sc).join(' / ') + ' · <b>' + Math.round(it.spread) + ' points apart</b>' + (it.blind ? ' · blind check ' + it.blind.reads.map(sc).join(' / ') + ' (lowest ' + sc(it.blind.harsh) + ')' + (it.blindLower ? ' <span class="tag r">Blind check lower</span>' : '') : '') + '</p>';
+  var subs = it.subs ? esc(it.subs) : it.blind ? '<b>CNTR</b> front ' + esc(it.blind.cntr_front.split('/')[1]) + ' · back ' + esc(it.blind.cntr_back.split('/')[1]) + ' <span class="sep">|</span> <b>CRNR</b> ' + esc(it.blind.corner.split('/')[1]) + ' worn <span class="sep">|</span> <b>EDGE</b> ' + esc(it.blind.edge.split('/')[1]) + ' worn <span class="sep">|</span> <b>SURF</b> ' + esc(it.blind.surface.split('/')[1]) + ' <span class="sep">|</span> <b>GUESS</b> not scored' : '<b>CNTR</b> not scored <span class="sep">|</span> <b>CRNR</b> not scored <span class="sep">|</span> <b>EDGE</b> not scored <span class="sep">|</span> <b>SURF</b> not scored <span class="sep">|</span> <b>GUESS</b> not scored';
+  h += '<p class="dsubs">' + subs + '</p>';
+  h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + (it.scoreKind === 'harsh' ? '<p>The harsh score is the <b>lowest of 3 photo reads</b> of the whole card (Frank’s rule: always use the harsher read). It is not the 16-spot corner and edge check.</p>' + (it.blind ? '<p>Blind check (20 lots): 3 more reads without seeing the first score. Centering front ' + esc(it.blind.cntr_front) + ', back ' + esc(it.blind.cntr_back) + ' (first/blind); worn corners ' + esc(it.blind.corner) + '; worn edges ' + esc(it.blind.edge) + '; surface ' + esc(it.blind.surface) + '.</p>' : '') : '<p>TAG-style score from the site’s 16-spot check of all 8 corners and 8 edges, with centering measured (photo estimate, bias subtracted). Surface is not scored.</p>') + '</div></details>';
+  if (it.expected) h += '<p class="dline"><b>Expected regrade:</b> ' + esc(it.expected) + '</p>';
+  h += '<div class="blk cbox"><b>Centering</b> ' + (it.cmeas ? esc(it.cmeas) : it.blind ? 'Front L/R ' + esc(it.blind.cntr_front.split('/')[1]) + ' (larger side %) · Back L/R ' + esc(it.blind.cntr_back.split('/')[1]) + ' · T/B not measured' : 'Front L/R not measured · T/B not measured · Back L/R not measured · T/B not measured') + '</div>';
+  h += '<p class="dline"><b>Slab now:</b> ' + esc(it.slab || it.grade) + '</p>';
+  var altl = it.alt ? (it.bid != null ? A.ratio(it.bid / it.alt) + ' last sold ' : 'Last sold ') + money(it.alt) + ' PSA 8' + (it.altDate ? ' (' + fmtDate(it.altDate) + ')' : '') + ' · Alt' : 'No Alt sale on file';
+  if (it.kind === 'site' && !it.lot && it.altLine) altl = it.altLine;
+  h += '<div class="kv"><div class="tile"><span class="l">Current bid' + (it.kind === 'lot' || it.lot ? ' (14 Dec)' : '') + '</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(altl) + (it.doubt && it.altNote ? ' · ' + esc(it.altNote) : '') + '</span></div>' +
+    '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(it.close && it.kind === 'site' && !it.lot ? A.fmtClose(it.close) + ' Bangkok' : it.closeText || '') + '</span></div></div>';
+  h += '<div class="kv"><div class="tile"><span class="l">Max bid (' + H.pct + '% of last sold)</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</span><span class="x">' + (it.maxBid != null && it.bid != null ? (it.bid > it.maxBid ? 'Bid is already over' : money(it.maxBid - it.bid) + ' room left') : 'No Alt sale to base it on') + '</span></div><div class="tile"><span class="l">Alt sales on file</span><span class="n">' + (it.nSales != null ? it.nSales : 'Not counted') + '</span><span class="x">' + esc(it.altNote || '') + '</span></div></div>';
+  if (it.note) h += '<div class="blk"><p style="font-size:13px">' + esc(it.note) + '</p></div>';
+  if (it.hist) h += '<div class="blk hist" id="dhist"><h3>Sold history</h3>' + it.hist + '</div>';
+  if (it.kind === 'site') h += '<p style="font-size:13px;margin:16px 0"><a href="' + esc('../' + it.page + '#' + it.id) + '">See the full 16-spot details on the website</a></p>';
+  $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
+  var ks = KS[it.id];
+  $('#dfoot').innerHTML = (it.link ? '<a class="go red" href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + esc(it.link.text || 'Open listing') + '</a>' : '') +
+    (it.hist ? '<button class="sec2 outl" type="button" id="dhb">Sold history</button>' : '') +
+    '<button class="sec2' + (ks === 'keep' ? ' on' : '') + '" type="button" data-keep="' + esc(it.id) + '" aria-pressed="' + (ks === 'keep') + '">★</button>';
+  if (!dl.open) dl.showModal();
+  H.open = id;
+  if (push) history.pushState({sheet:'card', id:id}, '', '#' + A.S.tab + '/' + encodeURIComponent(id));
+}
+function openTag(it, push){
+  var dl = $('#dsheet'), l = A.left(it.close), ks = KS[it.id];
+  $('#dtt').textContent = it.title;
+  var h = '<div class="dph one"><button type="button" data-zoom="0" aria-label="Zoom photo"><img src="' + esc(it.imgs[0].full || it.imgs[0].src) + '" alt="' + esc(it.title) + '"></button></div>';
+  h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">Auction</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + '<span class="tag">Gempire TAG</span></div>';
+  h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
+  h += '<div class="dscore"><span class="k">Slab grade</span> <b>' + esc(it.grade) + '</b></div><p class="dline">Grade read from the listing title. No TAG cert or subgrades were read, and we have not graded this card ourselves.</p>';
+  var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
+  if (fl) h += '<div class="hfl" style="margin:8px 0">' + fl + '</div>';
+  h += '<div class="kv"><div class="tile"><span class="l">Current bid (16 Dec)</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">From Gempire, 16 Dec 05:59 UTC</span></div>' +
+    '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(A.fmtClose(it.close)) + ' Bangkok</span></div></div>';
+  h += '<div class="kv"><div class="tile sugg"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</span><span class="x">' + H.pct + '% of Alt PSA 8 sold, guide only, before shipping</span></div>' +
+    '<div class="tile"><span class="l">Priced from PSA 8, not TAG</span><span class="n">' + (it.alt ? money(it.alt) : 'None') + '</span><span class="x">Middle of the last ' + (it.nSales || 0) + ' Alt PSA 8 sale' + (it.nSales === 1 ? '' : 's') + '</span></div></div>';
+  if (it.tagDoubt) h += '<div class="blk"><p style="font-size:13px"><b>Alt match in doubt:</b> ' + esc(it.tagDoubt) + '</p></div>';
+  h += '<div class="blk hist" id="dhist"><h3>Alt PSA 8 sales used</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · PSA 8</p><table class="ctab"><tbody>' + it.comps.map(function(c){ return '<tr><td>' + esc(c.d) + '</td><td><b>' + money(c.p) + '</b></td><td>' + esc(c.type) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No PSA 8 sale of this card in Alt’s last 90 days.</p>') +
+    '<p style="font-size:12px;color:var(--mut)">TAG has no sales on Alt, so every TAG grade is priced against PSA 8 (the harsh read). Sold history on Alt shows the last 90 days.</p></div>';
+  $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
+  $('#dfoot').innerHTML = '<a class="go red" href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + esc(it.link.text) + '</a><button class="sec2 outl" type="button" id="dhb">PSA 8 sales</button>' +
+    '<button class="sec2' + (ks === 'keep' ? ' on' : '') + '" type="button" data-keep="' + esc(it.id) + '" aria-pressed="' + (ks === 'keep') + '">★</button>';
+  if (!dl.open) dl.showModal();
+  H.open = it.id;
+  if (push) history.pushState({sheet:'card', id:it.id}, '', '#' + A.S.tab + '/' + encodeURIComponent(it.id));
+}
+function zoom(it, k){
+  var z = document.createElement('div'); z.className = 'zoom';
+  z.innerHTML = '<div class="zs">' + it.imgs.slice(0, 2).map(function(i){ return '<div class="zp"><img src="' + esc(i.full) + '" alt="' + esc(i.alt) + '"></div>'; }).join('') + '</div><div class="zbar"><span>Double-tap to zoom · swipe for ' + (it.imgs.length > 1 ? 'front / back' : 'more') + '</span><button class="ibtn" type="button" aria-label="Close">✕</button></div>';
+  $('#dsheet').appendChild(z);
+  var zs = $('.zs', z); zs.scrollLeft = k * zs.clientWidth;
+  z.addEventListener('click', function(e){ if (e.target.closest('.zbar button')) z.remove(); });
+  var last = 0;
+  z.addEventListener('pointerup', function(e){ var p = e.target.closest('.zp'); if (!p) return; var t = Date.now(); if (t - last < 320) { var img = $('img', p), on = p.classList.toggle('zin'); if (on) { var r = img.getBoundingClientRect(); p.scrollLeft = (e.clientX - r.left) * 1.5; p.scrollTop = (e.clientY - r.top) * 1.5; } } last = t; });
+}
+
+/* ---------- filters sheet ---------- */
+function openFilters(){
+  var g = function(lab, key, opts){ return '<div class="fg"><div class="lab">' + lab + '</div><div class="opts">' + opts.map(function(o){ return '<button class="pill" type="button" data-hk="' + key + '" data-hv="' + o[0] + '" aria-pressed="' + (String(H[key]) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; };
+  var h = g('Sort by', 'sort', SORTS);
+  h += g('Harsh score at least', 'minScore', [[0,'Any'],[880,'880'],[900,'900'],[920,'920'],[940,'940']]);
+  h += g('Alt last sold at least', 'minAlt', [[0,'Any'],[50,'$50'],[100,'$100'],[200,'$200'],[1000,'$1,000']]);
+  h += g('Max bid = share of Alt last sold', 'pct', [[60,'60%'],[70,'70%'],[80,'80%'],[90,'90%']]);
+  h += g('Flag reads that are apart by', 'spreadFlag', [[30,'30+'],[40,'40+'],[50,'50+'],[60,'60+']]);
+  h += g('Photos', 'onlyPhoto', [[false,'All cards'],[true,'Only with photos']]);
+  var nk = H.items.filter(function(it){ return KS[it.id] === 'keep'; }).length, nd = H.items.filter(function(it){ return KS[it.id] === 'skip'; }).length;
+  h += g('Your marks', 'marks', [['hide','Hide discarded'],['must','Must bid only (' + nk + ')'],['disc','Discarded only (' + nd + ')'],['all','Show all']]);
+  h += '<p class="asof">Cutoffs are yours to choose; nothing is filtered out until you pick one.</p>';
+  $('#fbody').innerHTML = h;
+  $('#fshow').textContent = 'Show ' + H.items.filter(match).length + ' cards';
+  var dl = $('#fs'); if (!dl.open) { dl.showModal(); history.pushState({sheet:'filters'}, '', location.hash); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', function(e){
+  var t;
+  if ((t = e.target.closest('[data-keep]'))) { e.stopPropagation(); setKS(t.getAttribute('data-keep'), 'keep'); A.render(); if ($('#dsheet').open && H.open) openItem(H.open, false); return; }
+  if ((t = e.target.closest('[data-skip]'))) { e.stopPropagation(); setKS(t.getAttribute('data-skip'), 'skip'); A.toast(KS[t.getAttribute('data-skip')] ? 'Discarded' + (H.marks === 'hide' ? ' · hidden from Hunt' : '') : 'Back in Hunt'); A.render(); return; }
+  if (A.S.tab !== 'hunt' && A.S.tab !== 'short' && !$('#dsheet').open) return;
+  if ((t = e.target.closest('[data-zoom]'))) { zoom(H.byId[H.open], +t.getAttribute('data-zoom')); return; }
+  if (e.target.closest('#dhb')) { var hh = $('#dhist'); if (hh) hh.scrollIntoView({behavior:'smooth'}); return; }
+  if (e.target.closest('a')) return;
+  if ((t = e.target.closest('[data-open]')) && !$('#dsheet').open) { openItem(t.getAttribute('data-open'), true); return; }
+  if ((t = e.target.closest('[data-hsrc]'))) { H.src = t.getAttribute('data-hsrc'); H.limit = 40; H.page = 0; A.render(); return; }
+  if ((t = e.target.closest('[data-lay]'))) { H.layout = t.getAttribute('data-lay'); save(); A.render(); return; }
+  if ((t = e.target.closest('[data-pg]'))) { H.page += +t.getAttribute('data-pg'); A.render(); scrollTo(0, 0); return; }
+  if (e.target.closest('#hclr')) { H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.q = ''; $('#q').value = ''; A.render(); return; }
+  if ((t = e.target.closest('[data-hk]'))) {
+    var k = t.getAttribute('data-hk'), v = t.getAttribute('data-hv');
+    H[k] = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v;
+    if (k === 'pct') recalc();
+    H.limit = 40; H.page = 0; save(); A.render(); openFilters();
+  }
+}, true);
+
+window.HUNT = {
+  load:function(D){
+    var get = function(f){ return fetch(f, {cache:'no-cache'}).then(function(r){ return r.ok ? r.json() : {lots:[]}; }).catch(function(){ return {lots:[]}; }); };
+    return Promise.all([get('hunt.json'), get('gempire.json')]).then(function(r){
+      var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.items = build(D, j.lots, r[1]); H.ready = true;
+    });
+  },
+  render:function(tab){ $('#quick').classList.add('hide'); if (tab === 'short') renderShort(); else renderHunt(); },
+  search:function(q){ H.q = q; H.limit = 40; H.page = 0; },
+  openItem:openItem, openFilters:openFilters, has:function(id){ return !!H.byId[id]; },
+  count:function(){ return H.items.filter(match).length; },
+  _H:H
+};
+})();
