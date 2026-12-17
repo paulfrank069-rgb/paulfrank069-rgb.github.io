@@ -35,13 +35,16 @@ function build(D, lots, G){
     if (l) used[lotNo] = 1;
     var alt = l ? l.alt : (/last sold \$([\d,]+)/i.exec(c.priceSub) ? +(/last sold \$([\d,]+)/i.exec(c.priceSub)[1].replace(/,/g, '')) : null);
     var altLine = c.priceSub || '';
-    return {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade, lane:c.lane || '', seen:c.seen || null, eraK:c.era || '',
+    var o = {id:c.id, kind:'site', section:section, title:c.title, site:c.site, type:c.type, era:c.eraLabel || eraOf(c.title), grade:c.grade, lane:c.lane || '', seen:c.seen || null, eraK:c.era || '',
       score:l ? (l.g ? l.g.score : l.ng ? null : l.harsh) : (c.score || null), reads:l && !l.g && !l.ng ? l.reads : [], blind:l && !l.g && !l.ng ? l.blind : null, scoreKind:l ? gk(l) : 'tag', g:l ? l.g || null : null, ng:l ? l.ng || null : null, harsh:l ? l.harsh : null,
       alt:alt, altLine:altLine, altDate:l ? l.sale_date : null, nSales:l ? l.n_sales : null, altNote:l ? l.alt_note : '',
       bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
       close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, hist:c.hist, page:c.page,
       subs:l && l.g ? l.g.subs : c.subs, expected:c.expected, cmeas:l && l.g ? l.g.cmeas : c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike, spots:c.spots || null,
       lot:lotNo || '', photoW:l ? l.photo_w : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
+    var sg = !l && H.sg ? H.sg[c.id] : null;
+    if (sg) { o.score = sg.score; o.scoreKind = 'g16'; o.g = sg; o.subs = sg.subs; o.cmeas = sg.cmeas; o.reads = []; o.blind = null; o.expected = ''; }
+    return o;
   }
   D.cards.forEach(function(c){ items.push(fromSite(c, 'main')); });
   D.review.forEach(function(c){ items.push(fromSite(c, 'review')); });
@@ -63,9 +66,10 @@ function build(D, lots, G){
     it.eraK = String(it.eraK).toLowerCase(); it.typeK = /buy/i.test(it.type || '') ? 'buynow' : 'auction';
     if (it.kind !== 'tag' && it.scoreKind !== 'g16' && it.scoreKind !== 'ng') {
       it.oldKind = it.scoreKind; it.oldScore = it.score; it.score = null; it.scoreKind = 'ng'; it.reads = []; it.blind = null; it.expected = ''; it.pending = true;
-      it.ng = 'Waiting for the regrade with the 16 Dec 16-spot method. The earlier ' + (it.oldKind === 'harsh' ? 'photo read' : 'TAG-style photo score') + ' is not shown, because it used an older method.';
+      it.ngWhy = H.sng && H.sng[it.id] || '';
+      it.ng = it.ngWhy ? 'Checked 17 Dec, not graded: ' + it.ngWhy : 'Waiting for the regrade with the 16 Dec 16-spot method. The earlier ' + (it.oldKind === 'harsh' ? 'photo read' : 'TAG-style photo score') + ' is not shown, because it used an older method.';
     }
-    it.method = it.kind === 'tag' ? 'TAG slab grade · graded by TAG, not by us' : it.scoreKind === 'g16' ? 'Graded 16 Dec · 16-spot method' + (it.g && it.g.mode === 'wear' ? ' (wear only, no border)' : '') : 'Not graded yet';
+    it.method = it.kind === 'tag' ? 'TAG slab grade · graded by TAG, not by us' : it.scoreKind === 'g16' ? 'Graded ' + (it.g && it.g.date || '16 Dec') + ' · 16-spot method' + (it.g && it.g.mode === 'wear' ? ' (wear only, no border)' : '') : 'Not graded yet';
     it.spread = it.reads && it.reads.length ? Math.max.apply(null, it.reads) - Math.min.apply(null, it.reads) : null;
     it.maxBid = it.alt ? it.alt * H.pct / 100 : null;
     it.doubt = !!it.tagDoubt || /^(variant doubt|not found)/.test(it.altNote || '') || /unconfirmed|doubtful/i.test(it.altLine || '');
@@ -332,7 +336,7 @@ function subsHtml(it){
   h += '<div class="sgrid">' + boxes.map(function(x){ var isLow = graded && x[1] != null && x[1] === low && low < hi; return '<div class="sgb' + (isLow ? ' low' : '') + '"><span>' + x[0] + '</span><b>' + (graded ? (x[1] != null ? sc(x[1]) : x[2] || '—') : '—') + '</b></div>'; }).join('') + '</div>';
   if (graded && low != null && low < hi) h += '<div class="mute">Pulled down by: ' + boxes.filter(function(x){ return x[1] === low; }).map(function(x){ return x[0].toLowerCase() + ' (' + sc(low) + ')'; }).join(', ') + ' (shown in red)</div>';
   else if (graded) h += '<div class="mute">No subgrade is lower than the others.</div>';
-  else h += '<div class="mute">' + (it.pending ? 'Waiting for the regrade with the 16 Dec method. Photos below are from the earlier check and are not scored.' : 'Not graded: ' + esc(it.ng || '')) + '</div>';
+  else h += '<div class="mute">' + (it.pending ? (it.ngWhy ? 'Not graded (17 Dec): ' + esc(it.ngWhy) : 'Waiting for the regrade with the 16 Dec method. Photos below are from the earlier check and are not scored.') : 'Not graded: ' + esc(it.ng || '')) + '</div>';
   if (!img(0)) h += '<div class="mute">' + (it.kind === 'lot' || it.lot ? 'Card photos are on the Fanatics lot page.' : 'No card photos on file.') + '</div>';
   h += '</div></div>';
   // score table
@@ -345,7 +349,7 @@ function subsHtml(it){
       ['Edges', boxes[3][1] === 10 ? 'no edge wear charged' : 'edge wear charged', boxes[3][1]],
       ['Surface', boxes[4][1] === 10 ? 'no surface marks charged' : 'surface marks charged', boxes[4][1]]];
     h += '<table class="tt"><tr><th>Part</th><th>What was found</th><th class="n">Subgrade</th><th class="n">Points</th></tr>' + rows.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td class="n">' + (r[2] != null ? sc(r[2]) : '—') + '</td><td class="n mute">not saved</td></tr>'; }).join('') +
-      '<tr><th>Harsh total</th><th colspan="2" class="mute">caps: 950 max; 949 max with any ding' + (it.g && it.g.mode === 'wear' ? '; wear-only grades 949 max' : '') + '</th><th class="n">' + sc(it.score) + '</th></tr></table>';
+      '<tr><th>Harsh total</th><th colspan="2" class="mute">cap: 949 max with any ding' + (it.g && it.g.mode === 'wear' ? '; wear-only grades 949 max' : '') + '</th><th class="n">' + sc(it.score) + '</th></tr></table>';
     h += '<p class="mute">Points per part are not saved for this card, only the subgrades and the total.</p>';
   } else h += '<p class="mute">No score yet. The score table appears after the card is graded with the 16 Dec method.</p>';
   h += unfold;
@@ -389,11 +393,11 @@ function openItem(id, push){
   if (it.review && it.review.length) h += '<div class="blk rvb"><p><b>' + esc(it.rvhead || 'Review') + '</b></p>' + it.review.map(function(r){ return '<p class="' + r.cls + '">' + (r.cls === 'ok' ? '☑ ' : '☐ ') + '<b>' + esc(r.head.replace(/^[☑☐]\s*/, '')) + '</b> ' + esc(r.rest) + '</p>'; }).join('') + '</div>';
   h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">' + (it.type === 'auction' ? 'Auction' : 'Buy Now') + '</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + (it.lot ? '<span class="tag">Lot ' + esc(it.lot) + '</span>' : '') + '<span class="tag">' + (it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : 'Weekly #257') + '</span></div>';
   h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
-  h += '<div class="dscore"><span class="k">' + (it.scoreKind === 'harsh' ? 'Harsh score' : it.scoreKind === 'g16' ? 'Our grade' : it.scoreKind === 'ng' ? 'Our grade' : 'TAG score') + '</span> <b>' + (it.score != null ? sc(it.score) + ' · ' + band(it.score) : it.scoreKind === 'ng' ? 'Not graded yet' : 'Not scored') + '</b></div>' + (it.score != null ? '<p class="dmeth">' + esc(it.method) + '</p>' : '');
+  h += '<div class="dscore"><span class="k">' + (it.scoreKind === 'harsh' ? 'Harsh score' : it.scoreKind === 'g16' ? 'Our grade' : it.scoreKind === 'ng' ? 'Our grade' : 'TAG score') + '</span> <b>' + (it.score != null ? sc(it.score) + ' · ' + band(it.score) : it.scoreKind === 'ng' ? 'Not graded yet' : 'Not scored') + '</b></div>' + (it.score != null ? '<p class="dmeth">' + esc(it.method) + '</p>' + (it.g && it.g.note ? '<p class="dmeth">' + esc(it.g.note) + '</p>' : '') : '');
   if (it.reads && it.reads.length) h += '<p class="dline">3 reads ' + it.reads.map(sc).join(' / ') + ' · <b>' + Math.round(it.spread) + ' points apart</b>' + (it.blind ? ' · blind check ' + it.blind.reads.map(sc).join(' / ') + ' (lowest ' + sc(it.blind.harsh) + ')' + (it.blindLower ? ' <span class="tag r">Blind check lower</span>' : '') : '') + '</p>';
   var subs = it.scoreKind === 'g16' ? it.subs.split(' | ').map(function(p){ var m = /^(\S+) (.*)$/.exec(p); return '<b>' + esc(m[1]) + '</b> ' + esc(m[2]); }).join(' <span class="sep">|</span> ') : it.scoreKind === 'ng' ? esc(it.ng) : it.subs ? esc(it.subs) : it.blind ? '<b>CNTR</b> front ' + esc(it.blind.cntr_front.split('/')[1]) + ' · back ' + esc(it.blind.cntr_back.split('/')[1]) + ' <span class="sep">|</span> <b>CRNR</b> ' + esc(it.blind.corner.split('/')[1]) + ' worn <span class="sep">|</span> <b>EDGE</b> ' + esc(it.blind.edge.split('/')[1]) + ' worn <span class="sep">|</span> <b>SURF</b> ' + esc(it.blind.surface.split('/')[1]) + ' <span class="sep">|</span> <b>GUESS</b> not scored' : '<b>CNTR</b> not scored <span class="sep">|</span> <b>CRNR</b> not scored <span class="sep">|</span> <b>EDGE</b> not scored <span class="sep">|</span> <b>SURF</b> not scored <span class="sep">|</span> <b>GUESS</b> not scored';
   h += '<p class="dsubs">' + subs + '</p>';
-  h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + (it.scoreKind === 'g16' ? (it.g.mode === 'wear' ? '<p>Wear-only grade (16 Dec): all 8 corners and 8 edges checked front and back, plus surface, under the locked rule (fleck −4, small chip −15, large chip −30 per corner; edges −1.5 / −6 / −12; surface −10 or −25). This card has no printed border, so centering is not measured and the score is capped at 949 (TAG 9 max).</p>' : '<p>Full grade (16 Dec): all 8 corners and 8 edges checked front and back, surface checked, and centering measured on both faces, under the locked rule. Score = 1000 − 12 per point of front centering over 50 (front worst axis + 1.0) − 4 per point of back centering over 52 − wear points; capped at 949 if anything is charged.</p>') + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'ng' ? '<p>Not graded: ' + esc(it.ng) + '</p>' + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'harsh' ? '<p>The harsh score is the <b>lowest of 3 photo reads</b> of the whole card (Frank’s rule: always use the harsher read). It is not the 16-spot corner and edge check.</p>' + (it.blind ? '<p>Blind check (20 lots): 3 more reads without seeing the first score. Centering front ' + esc(it.blind.cntr_front) + ', back ' + esc(it.blind.cntr_back) + ' (first/blind); worn corners ' + esc(it.blind.corner) + '; worn edges ' + esc(it.blind.edge) + '; surface ' + esc(it.blind.surface) + '.</p>' : '') : '<p>TAG-style score from the site’s 16-spot check of all 8 corners and 8 edges, with centering measured (photo estimate, bias subtracted). Surface is not scored.</p>') + subsHtml(it) + '</div></details>';
+  h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + (it.scoreKind === 'g16' ? (it.g.mode === 'wear' ? '<p>Wear-only grade (16 Dec): all 8 corners and 8 edges checked front and back, plus surface, under the locked rule (fleck −4, small chip −15, large chip −30 per corner; edges −1.5 / −6 / −12; surface −10 or −25). This card has no printed border, so centering is not measured and the score is capped at 949 (TAG 9 max).</p>' : '<p>Full grade (' + esc(it.g.date || '16 Dec') + '): all 8 corners and 8 edges checked front and back, surface checked, and centering measured on both faces, under the locked rule. Score = 1000 − 12 per point of front centering over 50 (front worst axis + 1.0) − 4 per point of back centering over 52 − wear points; capped at 949 if anything is charged.</p>') + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'ng' ? '<p>Not graded: ' + esc(it.ng) + '</p>' + (it.harsh != null ? '<p>Earlier photo screen (lowest of 3 reads): ' + sc(it.harsh) + '.</p>' : '') : it.scoreKind === 'harsh' ? '<p>The harsh score is the <b>lowest of 3 photo reads</b> of the whole card (Frank’s rule: always use the harsher read). It is not the 16-spot corner and edge check.</p>' + (it.blind ? '<p>Blind check (20 lots): 3 more reads without seeing the first score. Centering front ' + esc(it.blind.cntr_front) + ', back ' + esc(it.blind.cntr_back) + ' (first/blind); worn corners ' + esc(it.blind.corner) + '; worn edges ' + esc(it.blind.edge) + '; surface ' + esc(it.blind.surface) + '.</p>' : '') : '<p>TAG-style score from the site’s 16-spot check of all 8 corners and 8 edges, with centering measured (photo estimate, bias subtracted). Surface is not scored.</p>') + subsHtml(it) + '</div></details>';
   h += '<p class="dline"><button type="button" class="s16go" data-s16>See each subgrade' + (hasSpots(it) ? ' with photos' : '') + ' ↓</button></p>';
   if (it.expected) h += '<p class="dline"><b>Expected regrade:</b> ' + esc(it.expected) + '</p>';
   h += '<div class="blk cbox"><b>Centering</b> ' + (it.cmeas ? esc(it.cmeas) : it.blind ? 'Front L/R ' + esc(it.blind.cntr_front.split('/')[1]) + ' (larger side %) · Back L/R ' + esc(it.blind.cntr_back.split('/')[1]) + ' · T/B not measured' : 'Front L/R not measured · T/B not measured · Back L/R not measured · T/B not measured') + '</div>';
@@ -537,7 +541,7 @@ window.HUNT = {
   load:function(D){
     var get = function(f){ return fetch(f, {cache:'no-cache'}).then(function(r){ return r.ok ? r.json() : {lots:[]}; }).catch(function(){ return {lots:[]}; }); };
     return Promise.all([get('hunt.json'), get('gempire.json')]).then(function(r){
-      var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.items = build(D, j.lots, r[1]); H.ready = true;
+      var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.sg = j.site_grades || {}; H.sng = j.site_ng || {}; H.items = build(D, j.lots, r[1]); H.ready = true;
     });
   },
   render:function(tab){ $('#quick').classList.add('hide'); if (tab === 'short') renderShort(); else renderHunt(); },
