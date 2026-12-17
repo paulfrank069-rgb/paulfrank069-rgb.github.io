@@ -150,6 +150,16 @@ function altQuery(it){
   var t = (it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title).replace(/\bNM-MT\b|\bPSA ?\d+(\.\d)?\b|\bpokemon\b/gi, ' ').replace(/[#]/g, ' ').replace(/\s+/g, ' ').trim();
   return 'https://alt.xyz/browse?query=' + encodeURIComponent(t + ' PSA 8') + '&soldListings=true&sortBy=newest_first';
 }
+function ebtns(it){
+  var lk = it.link && it.link.href;
+  var graded = it.kind !== 'tag' && it.score != null;
+  var hnote = it.kind === 'tag' ? 'Graded by TAG (the slab grade)' : it.score == null ? 'Not graded yet' : '';
+  return '<div class="ebtns">' +
+    (lk ? '<a class="ebtn" href="' + esc(lk) + '" target="_blank" rel="noopener">Listing Link</a>' : '<span class="ebtn off" aria-disabled="true">Listing Link</span>') +
+    '<a class="ebtn" href="' + esc(altQuery(it)) + '" target="_blank" rel="noopener">Alt Sold</a>' +
+    '<button type="button" class="ebtn' + (graded ? '' : ' off') + '" data-how="' + esc(it.id) + '">How we graded</button>' +
+    (hnote ? '<span class="ebnote">' + esc(hnote) + '</span>' : '') + '</div>';
+}
 function face(it){
   var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
   var gr = it.grade || ((/\b(PSA|TAG|CGC|BGS) ?[\d.]+/i.exec(it.title) || [])[0]) || '';
@@ -171,10 +181,10 @@ function face(it){
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
       '<div class="esub"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="eprice"><b>' + bidTxt + '</b><span>current bid, ' + asof + '</span></div>' +
-      '<div class="ealt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b></div>' +
+      '<div class="ealt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>' +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
       (l ? '<div class="eleft' + (l.c === 'soon' ? ' soon' : '') + '">' + esc(l.t) + (ends ? ' · ' + esc(ends) : '') + '</div>' : '') +
-      (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + '</div></article>';
+      (fl ? '<div class="hfl">' + fl + '</div>' : '') + '</div>' + ebtns(it) + '</article>';
   }
   if (H.layout === 'oldlist') {
     return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
@@ -191,6 +201,15 @@ function face(it){
     '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div><div class="r"><span class="mcap">' + (it.kind === 'tag' ? 'ALT PSA 8 SOLD' : 'ALT SOLD') + '</span><b>' + altTxt + '</b></div></div>' +
     '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
     (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + '</article>';
+}
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function lastSale(it){
+  if (!it.alt) return {txt:'', none:true};
+  if (it.altDate) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(it.altDate); if (m) return {txt:'sold ' + (+m[3]) + ' ' + MON[+m[2] - 1] + ' ' + m[1]}; }
+  if (it.comps && it.comps.length) { var best = null; it.comps.forEach(function(c){ var t = Date.parse(c.d || ''); if (!isNaN(t) && (best == null || t > best)) best = t; }); if (best != null) { var dd = new Date(best); return {txt:'latest sale ' + dd.getDate() + ' ' + MON[dd.getMonth()] + ' ' + dd.getFullYear()}; } }
+  var a = /last sold \$[\d,.]+\s*([^()·]*?)\s*\((\d{1,2} \w{3} \d{4})\)/i.exec(it.altLine || '');
+  if (a) { var g = a[1].trim(), own = (it.grade || 'PSA 8').toUpperCase(); return {txt:'sold ' + a[2] + (g && g.toUpperCase() !== own ? ' · that sale was a ' + g : '')}; }
+  return {txt:'no sale date on file', none:true};
 }
 function shortDate(s){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? 'sold ' + (+m[3]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] : s; }
 function endTxt(d){
@@ -348,6 +367,10 @@ function refresh(focusSel){
   if ($('#fs').open) openFilters();
   if (focusSel) { var all = document.querySelectorAll(focusSel), el = null; for (var i = 0; i < all.length; i++) if (all[i].offsetParent) { el = all[i]; break; } if (el) el.focus({preventScroll:true}); }
 }
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-how]'); if (!b) return;
+  setTimeout(function(){ var hw = document.querySelector('#dsheet details.how'); if (hw) { hw.open = true; hw.scrollIntoView({block:'start'}); } }, 60);
+});
 document.addEventListener('toggle', function(e){ var g = e.target && e.target.getAttribute && e.target.getAttribute('data-g'); if (g) H.fxOpen[g] = e.target.open ? 1 : 0; }, true);
 document.addEventListener('change', function(e){
   var t = e.target; if (!t) return;
