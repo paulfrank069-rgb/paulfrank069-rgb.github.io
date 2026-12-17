@@ -195,7 +195,7 @@ function face(it){
       '<div class="ealt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>' +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
       (l ? '<div class="eleft' + (l.c === 'soon' ? ' soon' : '') + '">' + esc(l.t) + (ends ? ' · ' + esc(ends) : '') + '</div>' : '') +
-      (fl ? '<div class="hfl">' + fl + '</div>' : '') + '</div>' + ebtns(it) + '</article>';
+      ebtns(it) + (fl ? '<div class="hfl">' + fl + '</div>' : '') + '</div></article>';
   }
   if (H.layout === 'oldlist') {
     return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
@@ -306,6 +306,7 @@ function spotsHtml(it){
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-tall]'); if (t) { var on = t.dataset.tall === '1'; document.querySelectorAll('#dsheet details.tsec').forEach(function(d){ d.open = on; }); return; } });
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-s16]'); if (!b) return; var s = document.querySelector('#dsheet details.how'); if (s) { s.open = true; s.scrollIntoView({block:'start', behavior:'smooth'}); } });
 /* grading images from Card Hunt: centering with measuring lines, one crop per corner and edge with charged marks circled */
+(function(){ var st = document.createElement('style'); st.textContent = '.gtopn{margin:6px 2px 0;font-size:12.5px;line-height:1.35;opacity:.75}'; document.head.appendChild(st); })();
 function applyGimg(M){
   var cards = (M && M.cards) || {}; if (!Object.keys(cards).length) return;
   var up = function(u){ return u && !/^(https?:|data:|\/|\.\.\/)/.test(u) ? '../' + u : u; };
@@ -313,6 +314,7 @@ function applyGimg(M){
     var g = cards[it.id] || (it.lot ? cards[it.lot] || cards['lot-' + it.lot] : null); if (!g) return;
     var sp = {}; Object.keys(g.spots || {}).forEach(function(k){ var s = g.spots[k] || {}; sp[k] = {st:s.verdict || '', src:up(s.src), full:up(s.full || s.src), why:s.why || '', charged:!!s.charged, pts:s.pts}; });
     it.gimg = {cf:up(g.centering_front), cb:up(g.centering_back), flr:g.front_lr, ftb:g.front_tb, blr:g.back_lr, btb:g.back_tb, cpf:g.cpf, cpb:g.cpb, note:g.note || '', sf:up(g.surface_front), sb:up(g.surface_back), chg:g.charges || [], gscore:g.score, mode:g.mode, fwl:g.fwl, bwst:g.bwst, spots:sp};
+    if (!it.imgs.length && g.top_front) { it.imgs = [{src:up(g.top_front), full:up(g.top_front), alt:it.title + ' front'}].concat(g.top_back ? [{src:up(g.top_back), full:up(g.top_back), alt:it.title + ' back'}] : []); it.gtop = true; }
   });
 }
 function spotMap(it){
@@ -423,7 +425,7 @@ function openItem(id, push){
   if (it.kind === 'tag') return openTag(it, push);
   var dl = $('#dsheet'), l = A.left(it.close);
   $('#dtt').textContent = it.title;
-  var ph = it.imgs.length ? '<div class="dph">' + it.imgs.slice(0, 2).map(function(i, k){ return '<button type="button" data-zoom="' + k + '" aria-label="Zoom ' + (k ? 'back' : 'front') + '"><img src="' + esc(i.src) + '" alt="' + esc(i.alt) + '"></button>'; }).join('') + '</div>'
+  var ph = it.imgs.length ? '<div class="dph">' + it.imgs.slice(0, 2).map(function(i, k){ return '<button type="button" data-zoom="' + k + '" aria-label="Zoom ' + (k ? 'back' : 'front') + '"><img src="' + esc(i.src) + '" alt="' + esc(i.alt) + '"></button>'; }).join('') + '</div>' + (it.gtop ? '<p class="gtopn">Card photos from the Fanatics listing, as used for How we graded. Red marks show what we charged.</p>' : '')
     : '<div class="dph none"><div class="nophoto big"><b>Photos are on the Fanatics lot page</b><span>The site has no copy of this lot’s photos yet.</span>' + (it.link ? '<a href="' + esc(it.link.href) + '" target="_blank" rel="noopener">Open lot ' + esc(it.lot) + ' ↗</a>' : '') + '</div></div>';
   var h = ph;
   if (it.review && it.review.length) h += '<div class="blk rvb"><p><b>' + esc(it.rvhead || 'Review') + '</b></p>' + it.review.map(function(r){ return '<p class="' + r.cls + '">' + (r.cls === 'ok' ? '☑ ' : '☐ ') + '<b>' + esc(r.head.replace(/^[☑☐]\s*/, '')) + '</b> ' + esc(r.rest) + '</p>'; }).join('') + '</div>';
