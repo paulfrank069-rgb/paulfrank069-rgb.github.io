@@ -170,12 +170,13 @@ function endTxt(d){
 }
 
 /* ---------- views ---------- */
+function sortSel(){ return '<label class="sortsel"><span class="vh">Sort by</span><select id="hsort" aria-label="Sort by">' + SORTS.map(function(s){ return '<option value="' + s[0] + '"' + (H.sort === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select></label>'; }
 function controls(arr, all){
   var cnt = function(s){ return H.items.filter(function(it){ return inSrc(it, s); }).length; };
   var srcs = [['ALL','All PSA'],['lot257','Weekly #257'],['main','Main list'],['review','In review'],['tag','Gempire TAG']];
   if (!cnt('tag')) { srcs = srcs.filter(function(s){ return s[0] !== 'tag'; }); srcs[0] = ['ALL','All']; }
   var h = '<div class="hbar">' + srcs.map(function(s){ return '<button class="pill" type="button" data-hsrc="' + s[0] + '" aria-pressed="' + (H.src === s[0]) + '">' + s[1] + '<span class="c">' + cnt(s[0]) + '</span></button>'; }).join('') + '</div>';
-  h += '<div class="sumline"><span>' + arr.length + ' of ' + all + ' · ' + esc(SORTS.filter(function(s){ return s[0] === H.sort; })[0][1]) + '</span><span class="lay" role="group" aria-label="Layout">' +
+  h += '<div class="sumline"><span class="sumtx">' + arr.length + ' of ' + all + ' · ' + sortSel() + '</span><span class="lay" role="group" aria-label="Layout">' +
     [['2','2 col'],['3','3 col'],['list','List']].map(function(o){ return '<button type="button" data-lay="' + o[0] + '" aria-pressed="' + (H.layout === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
   return h;
 }
@@ -197,7 +198,7 @@ function renderHunt(){
   if (H.mode === 'infinite' && arr.length > H.limit) h += '<div id="hsent" class="more" style="text-align:center;line-height:44px">Loading more…</div>';
   h += pager;
   $('#main').innerHTML = h;
-  $('#fcount').textContent = activeCount() ? 'Filters · ' + activeCount() : 'Sort';
+  $('#fcount').textContent = activeCount() ? 'Filters · ' + activeCount() : 'Filters';
   var s = $('#hsent');
   if (s && 'IntersectionObserver' in window) { var io = new IntersectionObserver(function(en){ if (en[0].isIntersecting) { io.disconnect(); H.limit += 40; var y = scrollY; renderHunt(); scrollTo(0, y); } }, {rootMargin:'800px'}); io.observe(s); }
   $('#b-hunt').textContent = all; $('#b-short').textContent = kept || '';
@@ -209,6 +210,7 @@ function renderShort(){
   if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ☆ on a card in Hunt.</div>'; return; }
   var tot = kept.reduce(function(s, it){ return s + (it.bid || 0); }, 0), totMax = kept.reduce(function(s, it){ return s + (it.maxBid || 0); }, 0);
   h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">Saved on this phone</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + money(tot) + '</span><span class="x">Max bids add up to ' + money(totMax) + '</span></div></div>';
+  h += '<div class="sumline"><span class="sumtx">' + kept.length + (kept.length === 1 ? ' card · ' : ' cards · ') + sortSel() + '</span></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
     return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? money(it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.alt ? money(it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
@@ -287,9 +289,10 @@ function zoom(it, k){
 }
 
 /* ---------- filters sheet ---------- */
+document.addEventListener('change', function(e){ if (!e.target || e.target.id !== 'hsort') return; H.sort = e.target.value; H.limit = 40; H.page = 0; save(); A.render(); var n = document.getElementById('hsort'); if (n) n.focus(); });
 function openFilters(){
   var g = function(lab, key, opts){ return '<div class="fg"><div class="lab">' + lab + '</div><div class="opts">' + opts.map(function(o){ return '<button class="pill" type="button" data-hk="' + key + '" data-hv="' + o[0] + '" aria-pressed="' + (String(H[key]) === String(o[0])) + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; };
-  var h = g('Sort by', 'sort', SORTS);
+  var h = '';
   var pool = H.items.filter(function(it){ return inSrc(it, H.src); });
   var opts = function(key, list){ var out = [['ALL','All (' + pool.length + ')']]; list.forEach(function(o){ var n = pool.filter(o[2]).length; if (n || String(H[key]) === o[0]) out.push([o[0], o[1] + ' (' + n + ')']); }); return out; };
   var uniq = function(f){ var m = {}; pool.forEach(function(it){ var v = f(it); if (v) m[v] = 1; }); return Object.keys(m).sort(); };

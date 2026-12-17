@@ -149,6 +149,14 @@ h2.sec{font-size:16px;margin:20px 0 8px}
 .lay button{border:0;background:var(--bg);color:var(--pri-ink);font-size:12px;font-weight:600;height:28px;padding:0 10px}
 .lay button[aria-pressed=true]{background:var(--pri);color:#fff}
 .sumline{align-items:center}
+.sumline{flex-wrap:wrap;row-gap:8px}
+.sumtx{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;max-width:100%}
+.sumline .lay{margin-left:auto}
+.sortsel{display:inline-flex;align-items:center;position:relative}
+.sortsel select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--pri-ink);font:inherit;font-weight:600;height:32px;padding:0 26px 0 10px;border-radius:999px;cursor:pointer;max-width:100%;text-overflow:ellipsis}
+.sortsel::after{content:'';position:absolute;right:11px;top:12px;width:6px;height:6px;border-right:2px solid var(--pri-ink);border-bottom:2px solid var(--pri-ink);transform:rotate(45deg);pointer-events:none}
+.sortsel select:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hgrid{display:grid;gap:10px}
 .hgrid.l2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .hgrid.l3{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -366,7 +374,7 @@ dialog::backdrop{background:rgba(38,33,92,.35)}
   </div>
   <div class="search">
     <input id="q" type="search" placeholder="Search cards" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search">
-    <button class="ibtn" id="fbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="fcount">Sort</span></button>
+    <button class="ibtn" id="fbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="fcount">Filters</span></button>
   </div>
   <div class="pills" id="quick" role="toolbar" aria-label="Quick filters"></div>
 </header>
@@ -383,7 +391,7 @@ dialog::backdrop{background:rgba(38,33,92,.35)}
 
 <dialog id="dsheet" aria-labelledby="dtt"><div class="sh"><div class="shbar"><button class="ibtn" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="tt" id="dtt"></div></div><div class="shbody" id="dbody"></div><div class="shfoot" id="dfoot"></div></div></dialog>
 
-<dialog id="fs" aria-labelledby="fstt"><div class="sh"><div class="shbar"><button class="ibtn" type="button" data-back aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="tt" id="fstt">Sort and filter</div><button class="ibtn" type="button" id="freset">Reset</button></div><div class="shbody" id="fbody"></div><div class="shfoot"><button class="go" type="button" data-back id="fshow">Show cards</button></div></div></dialog>
+<dialog id="fs" aria-labelledby="fstt"><div class="sh"><div class="shbar"><button class="ibtn" type="button" data-back aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="tt" id="fstt">Filters</div><button class="ibtn" type="button" id="freset">Reset</button></div><div class="shbody" id="fbody"></div><div class="shfoot"><button class="go" type="button" data-back id="fshow">Show cards</button></div></div></dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
