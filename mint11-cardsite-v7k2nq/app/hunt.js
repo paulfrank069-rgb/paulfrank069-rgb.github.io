@@ -41,7 +41,7 @@ function build(D, lots, G){
       bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
       close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, hist:c.hist, page:c.page,
       subs:l && l.g ? l.g.subs : c.subs, expected:c.expected, cmeas:l && l.g ? l.g.cmeas : c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike, spots:c.spots || null,
-      lot:lotNo || '', photoW:l ? l.photo_w : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
+      lot:lotNo || '', photoW:l ? l.photo_w : null, photoH:l ? l.photo_h : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
     var sg = !l && H.sg ? H.sg[c.id] : null;
     if (sg) { o.score = sg.score; o.scoreKind = 'g16'; o.g = sg; o.subs = sg.subs; o.cmeas = sg.cmeas; o.reads = []; o.blind = null; o.expected = ''; }
     return o;
@@ -53,7 +53,7 @@ function build(D, lots, G){
     items.push({id:'lot-' + l.lot, kind:'lot', section:'lot257', title:l.card + ' PSA 8', site:'Fanatics', type:'auction', era:eraOf(l.card), grade:'PSA 8', lane:'', seen:null,
       score:l.g ? l.g.score : l.ng ? null : l.harsh, reads:l.g || l.ng ? [] : l.reads, blind:l.g || l.ng ? null : l.blind, scoreKind:gk(l), g:l.g || null, ng:l.ng || null, harsh:l.harsh, subs:l.g ? l.g.subs : null, cmeas:l.g ? l.g.cmeas : null, alt:l.alt, altDate:l.sale_date, nSales:l.n_sales, altNote:l.alt_note,
       bid:l.bid, bids:l.bids, close:new Date(H.closes), closeText:'Mon 21 Dec from 10:00 Bangkok time · lots close one by one', imgs:[],
-      link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
+      link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, photoH:l.photo_h, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
   });
   ((G && G.lots) || []).forEach(function(g){
     items.push({id:g.id, kind:'tag', section:'tag', title:g.title, site:g.site, type:'auction', era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + g.grade, tagGrade:+g.grade, lane:'', seen:G.asof ? new Date(G.asof) : null,
@@ -305,7 +305,18 @@ function spotsHtml(it){
 }
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-tall]'); if (t) { var on = t.dataset.tall === '1'; document.querySelectorAll('#dsheet details.tsec').forEach(function(d){ d.open = on; }); return; } });
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-s16]'); if (!b) return; var s = document.querySelector('#dsheet details.how'); if (s) { s.open = true; s.scrollIntoView({block:'start', behavior:'smooth'}); } });
+/* grading images from Card Hunt: centering with measuring lines, one crop per corner and edge with charged marks circled */
+function applyGimg(M){
+  var cards = (M && M.cards) || {}; if (!Object.keys(cards).length) return;
+  var up = function(u){ return u && !/^(https?:|data:|\/|\.\.\/)/.test(u) ? '../' + u : u; };
+  H.items.forEach(function(it){
+    var g = cards[it.id] || (it.lot ? cards[it.lot] || cards['lot-' + it.lot] : null); if (!g) return;
+    var sp = {}; Object.keys(g.spots || {}).forEach(function(k){ var s = g.spots[k] || {}; sp[k] = {st:s.verdict || '', src:up(s.src), full:up(s.full || s.src), why:s.why || '', charged:!!s.charged, pts:s.pts}; });
+    it.gimg = {cf:up(g.centering_front), cb:up(g.centering_back), flr:g.front_lr, ftb:g.front_tb, blr:g.back_lr, btb:g.back_tb, cpf:g.cpf, cpb:g.cpb, note:g.note || '', sf:up(g.surface_front), sb:up(g.surface_back), chg:g.charges || [], gscore:g.score, mode:g.mode, fwl:g.fwl, bwst:g.bwst, spots:sp};
+  });
+}
 function spotMap(it){
+  if (it.gimg && Object.keys(it.gimg.spots).length) return it.gimg.spots;
   var m = {}, s = it.spots; if (!s) return m;
   var key = function(side, pos){ return (/^b/i.test(side) ? 'B' : 'F') + '-' + pos; };
   (s.clean || '').split(/,\s*/).forEach(function(k){ k = k.trim(); if (/^[FB]-[TBLR]{1,2}$/.test(k)) m[k] = {st:'clean'}; });
@@ -319,7 +330,7 @@ function spotMap(it){
 function subsHtml(it){
   var S = {}, graded = it.scoreKind === 'g16';
   if (graded && it.subs) it.subs.split(' | ').forEach(function(p){ var r = /^(\S+) (.*)$/.exec(p); if (r) S[r[1]] = r[2]; });
-  var sm = spotMap(it), hasM = Object.keys(sm).length > 0, earlier = !graded && hasM;
+  var sm = spotMap(it), hasM = Object.keys(sm).length > 0, earlier = !graded && hasM && !it.gimg;
   var num = function(t){ var r = /^([\d.]+)/.exec(t || ''); return r ? +r[1] : null; };
   var cf = /front ([\d.]+)/.exec(S.CNTR || ''), cb = /back ([\d.]+)/.exec(S.CNTR || '');
   var boxes = [['Centering front', cf ? +cf[1] : null, S.CNTR && !cf ? 'n/m' : ''], ['Centering back', cb ? +cb[1] : null, S.CNTR && !cb ? 'n/m' : ''], ['Corners', num(S.CRNR), ''], ['Edges', num(S.EDGE), ''], ['Surface', num(S.SURF), '']];
@@ -329,6 +340,12 @@ function subsHtml(it){
   var img = function(k){ return it.imgs && it.imgs[k] ? it.imgs[k] : null; };
   var fold = function(name, val){ return '<details class="tsec"><summary><span class="tn">' + name + '</span><span class="tv' + (graded ? '' : ' ngy') + '">' + esc(val) + '</span><i aria-hidden="true">▸</i></summary><div class="tbody">'; }, unfold = '</div></details>';
   var gv = function(k){ return graded ? (S[k] || 'not on file') : 'Not graded yet'; };
+  var gi = it.gimg, fp = function(v){ v = +v || 0; return v ? '\u2212' + (Math.round(Math.abs(v) * 10) / 10) : '0'; };
+  var psum = function(pos){ var t = 0, n = 0, w = 0; ['F', 'B'].forEach(function(sd){ pos.forEach(function(q){ var e = sm[sd + '-' + q]; if (e) { n++; t += +e.pts || 0; if (+e.pts) w++; } }); }); return {t:t, n:n, w:w}; };
+  var srcLine = function(){ return 'Photos: ' + (it.lot ? 'Fanatics lot ' + esc(it.lot) + ' listing photos' : 'listing photos') + (it.photoW ? ', ' + it.photoW + '\u00d7' + it.photoH + ' px' : '') + '.'; };
+  var cs = psum(['TL', 'TR', 'BL', 'BR']), es = psum(['T', 'B', 'L', 'R']), ss = gi ? gi.chg.reduce(function(a, c){ return a + (+c.pts || 0); }, 0) : 0;
+  var mism = graded && gi && gi.gscore != null && it.score != null && Math.abs(gi.gscore - it.score) > 0.15;
+  var mismP = mism ? '<p class="warn"><b>Scores disagree.</b> The photo check on this page adds up to <b>' + sc(gi.gscore) + '</b>, but the score shown is <b>' + sc(it.score) + '</b> from the ' + esc((it.g && it.g.date || '16 Dec').split(',')[0]) + ' grade. We are rechecking this card; treat its score as unconfirmed.</p>' : '';
   var h = '<div class="tpl">';
   // header
   h += '<div class="head">' + [0, 1].map(function(k){ var i = img(k); return i ? '<figure class="th"><a href="' + esc(i.full || i.src) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(i.src) + '" alt="' + (k ? 'back' : 'front') + '"></a><figcaption>' + (k ? 'back' : 'front') + '</figcaption></figure>' : ''; }).join('') + '<div class="nums">';
@@ -336,7 +353,9 @@ function subsHtml(it){
   h += '<div class="sgrid">' + boxes.map(function(x){ var isLow = graded && x[1] != null && x[1] === low && low < hi; return '<div class="sgb' + (isLow ? ' low' : '') + '"><span>' + x[0] + '</span><b>' + (graded ? (x[1] != null ? sc(x[1]) : x[2] || '—') : '—') + '</b></div>'; }).join('') + '</div>';
   if (graded && low != null && low < hi) h += '<div class="mute">Pulled down by: ' + boxes.filter(function(x){ return x[1] === low; }).map(function(x){ return x[0].toLowerCase() + ' (' + sc(low) + ')'; }).join(', ') + ' (shown in red)</div>';
   else if (graded) h += '<div class="mute">No subgrade is lower than the others.</div>';
-  else h += '<div class="mute">' + (it.pending ? (it.ngWhy ? 'Not graded (17 Dec): ' + esc(it.ngWhy) : 'Waiting for the regrade with the 16 Dec method. Photos below are from the earlier check and are not scored.') : 'Not graded: ' + esc(it.ng || '')) + '</div>';
+  else h += '<div class="mute">' + (it.pending ? (it.ngWhy ? 'Not graded (17 Dec): ' + esc(it.ngWhy) : 'Waiting for the regrade with the 16 Dec method.' + (gi ? '' : ' Photos below are from the earlier check and are not scored.')) : 'Not graded: ' + esc(it.ng || '')) + '</div>';
+  h += mismP;
+  if (!graded && gi && gi.gscore != null) h += '<p class="info"><b>Photo check done 17 Dec: adds up to ' + sc(gi.gscore) + '.</b> Not used as this card\u2019s score yet: the regrade of Main list and In review cards is on hold.</p>';
   if (!img(0)) h += '<div class="mute">' + (it.kind === 'lot' || it.lot ? 'Card photos are on the Fanatics lot page.' : 'No card photos on file.') + '</div>';
   h += '</div></div>';
   // score table
@@ -348,17 +367,26 @@ function subsHtml(it){
       ['Corners', boxes[2][1] === 10 ? 'no corner wear charged' : 'corner wear charged', boxes[2][1]],
       ['Edges', boxes[3][1] === 10 ? 'no edge wear charged' : 'edge wear charged', boxes[3][1]],
       ['Surface', boxes[4][1] === 10 ? 'no surface marks charged' : 'surface marks charged', boxes[4][1]]];
-    h += '<table class="tt"><tr><th>Part</th><th>What was found</th><th class="n">Subgrade</th><th class="n">Points</th></tr>' + rows.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td class="n">' + (r[2] != null ? sc(r[2]) : '—') + '</td><td class="n mute">not saved</td></tr>'; }).join('') +
+    if (gi) { var wm0 = function(a, b){ var v = [a, b].join('/').split('/').map(Number).filter(function(x){ return x > 0; }); return v.length ? Math.max.apply(null, v) : null; }, wf = gi.fwl ? Math.round((gi.fwl - 1) * 10) / 10 : wm0(gi.flr, gi.ftb), wb = gi.bwst || wm0(gi.blr, gi.btb);
+      rows[0][1] = gi.cf && wf ? 'worst side ' + wf + '% (' + (Math.round((wf + 1) * 10) / 10) + ' with the +1 safety lean)' : 'not measured (no printed border)'; rows[1][1] = gi.cb && wb ? 'worst side ' + wb + '%' : 'not measured (no printed border)';
+      rows[2][1] = cs.w ? cs.w + ' of ' + cs.n + ' corners worn' : 'all ' + cs.n + ' corners checked, clean'; rows[3][1] = es.w ? es.w + ' of ' + es.n + ' edges worn' : 'all ' + es.n + ' edges checked, clean'; rows[4][1] = gi.chg.length ? gi.chg.length + ' surface mark' + (gi.chg.length > 1 ? 's' : '') + ' charged' : 'front and back checked, no marks charged'; [gi.cpf, gi.cpb, cs.t, es.t, ss].forEach(function(v, i){ rows[i][3] = v; }); if (!gi.cf && !gi.cb) { rows[0][3] = rows[1][3] = null; } }
+    var ptot = gi ? rows.reduce(function(a, r){ return a + (+r[3] || 0); }, 0) : null;
+    h += '<table class="tt"><tr><th>Part</th><th>What was found</th><th class="n">Subgrade</th><th class="n">Points</th></tr>' + rows.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td><td class="n">' + (r[2] != null ? sc(r[2]) : '—') + '</td><td class="n' + (gi ? (r[3] ? ' neg' : '') : ' mute') + '">' + (gi ? (r[3] != null ? fp(r[3]) : '—') : 'not saved') + '</td></tr>'; }).join('') +
+      (gi ? '<tr><td>Before caps</td><td>1000 ' + fp(ptot) + '</td><td></td><td class="n">' + sc(Math.round((1000 + ptot) * 10) / 10) + '</td></tr>' : '') +
       '<tr><th>Harsh total</th><th colspan="2" class="mute">cap: 949 max with any ding' + (it.g && it.g.mode === 'wear' ? '; wear-only grades 949 max' : '') + '</th><th class="n">' + sc(it.score) + '</th></tr></table>';
-    h += '<p class="mute">Points per part are not saved for this card, only the subgrades and the total.</p>';
+    h += gi ? '<p class="mute">Points come from the photo check in the sections below. Centering points are rounded to 0.1.</p>' + mismP : '<p class="mute">Points per part are not saved for this card, only the subgrades and the total.</p>';
   } else h += '<p class="mute">No score yet. The score table appears after the card is graded with the 16 Dec method.</p>';
   h += unfold;
   // centering
   h += fold('Centering', gv('CNTR'));
   var cap = function(side, m){ return '<b>' + side + '</b> — ' + (m ? 'L/R ' + m[1] + '/' + m[2] + ' · T/B ' + m[3] + '/' + m[4] : 'not measured') + (earlier ? ' (earlier measurement)' : ''); };
-  if (f || bk || img(0)) h += '<div class="trow">' + [[0, 'Front', f], [1, 'Back', bk]].map(function(x){ var i = img(x[0]); return '<figure>' + (i ? '<img loading="lazy" src="' + esc(i.src) + '" alt="' + x[1].toLowerCase() + ' centering">' : '') + '<figcaption>' + cap(x[1], x[2]) + '</figcaption></figure>'; }).join('') + '</div>';
+  if (gi && (gi.cf || gi.cb)) h += '<div class="cen2">' + [[gi.cf, 'Front', f, gi.flr, gi.ftb, gi.cpf], [gi.cb, 'Back', bk, gi.blr, gi.btb, gi.cpb]].map(function(x){ return '<figure>' + (x[0] ? '<a href="' + esc(x[0]) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x[0]) + '" alt="' + x[1].toLowerCase() + ' centering with measuring lines"></a>' : '<div class="nobox">no centering image</div>') + '<figcaption><b>' + x[1] + '</b> — ' + (x[3] || x[4] ? 'L/R ' + esc(x[3] || '?') + ' · T/B ' + esc(x[4] || '?') : x[2] ? 'L/R ' + x[2][1] + '/' + x[2][2] + ' · T/B ' + x[2][3] + '/' + x[2][4] : 'not measured') + (x[5] != null ? ' · <b class="pts' + (x[5] ? ' neg' : '') + '">' + fp(x[5]) + ' pts</b>' : '') + '</figcaption></figure>'; }).join('') + '</div><p class="mute">Green = card cut, yellow dashes = inner border line. Rule: front loses 12 points per % over 50/50 on its worst side (plus a 1% safety lean); back loses 4 points per % over 52/48. ' + srcLine() + '</p>';
+  else if (gi && gi.note) h += '<p class="mute">' + (/wear-only/i.test(gi.note) ? '<b>Not measured.</b> This card has no printed border to measure from, so it is graded on wear only (corners, edges, surface) and capped at 949.' : '<b>Centering not measured:</b> ' + esc(gi.note)) + '</p>';
+  else if (f || bk || img(0)) h += '<div class="cen2">' + [[0, 'Front', f], [1, 'Back', bk]].map(function(x){ var i = img(x[0]); return '<figure>' + (i ? '<img loading="lazy" src="' + esc(i.src) + '" alt="' + x[1].toLowerCase() + ' centering">' : '') + '<figcaption>' + cap(x[1], x[2]) + '</figcaption></figure>'; }).join('') + '</div><p class="mute">Measuring-line images are not ready for this card yet.</p>';
   else h += '<p class="mute">' + esc(cm || 'Not measured.') + '</p>';
   if (!f && !bk && cm && (f || bk || img(0))) h += '<p class="mute">' + esc(cm) + '</p>';
+  if (gi && gi.cf && gi.fwl) { var wi = Math.max.apply(null, [gi.flr, gi.ftb].join('/').split('/').map(Number)), ws = Math.round((gi.fwl - 1) * 10) / 10; if (Math.abs(wi - ws) > 0.05) h += '<p class="mute"><b>Note:</b> the front image measures ' + wi + '% on its worst side; the score uses ' + ws + '%.</p>'; }
+  if (gi && gi.note && (gi.cf || gi.cb)) h += '<p class="mute"><b>Note:</b> ' + esc(gi.note) + '</p>';
   h += unfold;
   // corners + edges
   var NAME = {T:'top', B:'bottom', L:'left', R:'right', TL:'TL', TR:'TR', BL:'BL', BR:'BR'};
@@ -366,19 +394,27 @@ function subsHtml(it){
     if (!hasM) return '<p class="mute">' + (graded ? 'Checked spot by spot, but no crop of each spot is saved for this card.' : 'Not graded with the 16-spot check yet.') + '</p>';
     var out = '';
     ['F', 'B'].forEach(function(sd){ pos.forEach(function(q){
-      var e = sm[sd + '-' + q], st = e ? e.st || '' : 'no data', cls = /worn|chip/i.test(st) ? 'ding' : /minor|fleck|wear/i.test(st) ? 'wear' : '';
-      out += '<figure class="' + (edge ? 'strip' : '') + '">' + (e && e.src ? '<a href="' + esc(e.full || e.src) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(e.src) + '" alt="' + sd + q + '"></a>' : '<div class="nobox">' + (e ? 'clean, no crop saved' : 'no data') + '</div>') +
-        '<figcaption><b>' + (sd === 'F' ? 'front' : 'back') + ' ' + NAME[q] + '</b>: <span class="' + cls + '">' + esc(st) + '</span>' + (e && e.why ? ' — ' + esc(e.why) : '') + '</figcaption></figure>';
+      var e = sm[sd + '-' + q], st = e ? (gi && /^clean$/i.test(e.st) ? 'checked, clean' : e.st || '') : 'Not graded', cls = /worn|chip/i.test(st) ? 'ding' : /minor|fleck|wear/i.test(st) ? 'wear' : '';
+      out += '<figure class="' + (edge ? 'strip' : '') + (e && (e.charged || cls === 'ding' || cls === 'wear') ? ' chg' : '') + '">' + (e && e.src ? '<a href="' + esc(e.full || e.src) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(e.src) + '" alt="' + sd + q + '"></a>' : '<div class="nobox">' + (e ? 'clean, no crop saved' : 'Not graded') + '</div>') +
+        '<figcaption><b>' + (sd === 'F' ? 'front' : 'back') + ' ' + NAME[q] + '</b>: <span class="' + cls + '">' + esc(st) + '</span>' + (e && e.why && !(gi && /^clean$/i.test(e.st)) ? ' — ' + esc(e.why) : '') + (e && e.pts != null ? ' · <b class="pts' + (+e.pts ? ' neg' : '') + '">' + fp(e.pts) + ' pts</b>' : '') + '</figcaption></figure>';
     }); });
-    return (earlier ? '<p class="mute">From the earlier check, not scored.</p>' : '') + '<div class="c4">' + out + '</div>';
+    var su = psum(pos);
+    var base = edge ? 1.5 : 4, odd = []; ['F', 'B'].forEach(function(sd){ pos.forEach(function(q){ var e = sm[sd + '-' + q]; if (!e || !e.why) return; var r = /^(\d+)× fleck \(/.exec(e.why); if (r && /fleck/.test(e.why) && !/small|large/.test(e.why) && Math.abs(-e.pts / +r[1] - base) > 0.01) odd.push((sd === 'F' ? 'front ' : 'back ') + NAME[q] + ' ' + fp(-e.pts / +r[1]) + ' per fleck'); }); });
+    var oddP = gi && odd.length ? '<p class="warn"><b>Points do not follow the rule here.</b> ' + odd.join(', ') + ', but the rule is ' + fp(base) + ' per fleck. This card is being rechecked.</p>' : '';
+    return (earlier ? '<p class="mute">From the earlier check, not scored.</p>' : '') + (gi ? '<p class="mute"><b>' + su.n + ' of 8 checked' + (su.n < 8 ? ' (the rest: Not graded)' : '') + ' · points lost: <span class="pts' + (su.t ? ' neg' : '') + '">' + fp(su.t) + '</span></b>. Rule per spot: ' + (edge ? 'fleck −1.5, small chip −6, large chip −12' : 'fleck −4, small chip −15, large chip −30') + '. Red outline and red circle = points taken. ' + srcLine() + '</p>' : '') + oddP + '<div class="c4' + (edge ? ' e1' : '') + '">' + out + '</div>';
   };
   h += fold('Corners', gv('CRNR')) + spots(['TL', 'TR', 'BL', 'BR'], false) + unfold;
   h += fold('Edges', gv('EDGE')) + spots(['T', 'B', 'L', 'R'], true) + unfold;
   // surface
   h += fold('Surface', gv('SURF'));
-  if (graded) h += '<p>' + (boxes[4][1] === 10 ? 'No surface marks charged.' : 'Surface marks charged (subgrade ' + esc(S.SURF || '') + ').') + '</p>';
+  if (gi && (gi.sf || gi.sb)) {
+    h += '<div class="cen2">' + [[gi.sf, 'Front', 'front'], [gi.sb, 'Back', 'back']].map(function(x){ var c = gi.chg.filter(function(z){ return z.face === x[2]; }), t = c.reduce(function(a, z){ return a + (+z.pts || 0); }, 0); return '<figure>' + (x[0] ? '<a href="' + esc(x[0]) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(x[0]) + '" alt="' + x[2] + ' surface"></a>' : '<div class="nobox">Not graded</div>') + '<figcaption><b>' + x[1] + ' surface</b> — ' + (x[0] ? (c.length ? c.length + ' mark' + (c.length > 1 ? 's' : '') + ' charged' : 'checked, clean') + ' · <b class="pts' + (t ? ' neg' : '') + '">' + fp(t) + ' pts</b>' : 'Not graded') + '</figcaption></figure>'; }).join('') + '</div>';
+    h += gi.chg.length ? '<table class="tt"><tr><th>Face</th><th>What was found</th><th class="n">Points</th></tr>' + gi.chg.map(function(c){ return '<tr><td>' + esc(c.face) + '</td><td>' + esc(c.what) + '</td><td class="n neg">' + fp(c.pts) + '</td></tr>'; }).join('') + '<tr><th colspan="2">Surface total</th><th class="n neg">' + fp(ss) + '</th></tr></table>' : '<p>Front and back checked: no surface marks charged (0 pts).</p>';
+    h += '<p class="mute">Rule: −10 per mark, −25 per clear flaw. Red circles = charged marks. ' + srcLine() + '</p>';
+  } else if (graded) h += '<p>' + (boxes[4][1] === 10 ? 'No surface marks charged.' : 'Surface marks charged (subgrade ' + esc(S.SURF || '') + ').') + '</p>';
   else h += '<p class="mute">' + (it.pending ? 'Not scored: the earlier check did not score surface.' : 'Not graded yet.') + '</p>';
-  h += '<p class="mute">Seen but not charged, confidence and range: not saved for this card.</p>' + unfold;
+  if (!gi) h += '<p class="mute">Seen but not charged, confidence and range: not saved for this card.</p>';
+  h += unfold;
   return h + '<p class="tall"><button type="button" data-tall="1">Open all</button> <button type="button" data-tall="0">Close all</button></p></div>';
 }
 /* ---------- detail (Frank's layout) ---------- */
@@ -540,8 +576,8 @@ document.addEventListener('click', function(e){
 window.HUNT = {
   load:function(D){
     var get = function(f){ return fetch(f, {cache:'no-cache'}).then(function(r){ return r.ok ? r.json() : {lots:[]}; }).catch(function(){ return {lots:[]}; }); };
-    return Promise.all([get('hunt.json'), get('gempire.json')]).then(function(r){
-      var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.sg = j.site_grades || {}; H.sng = j.site_ng || {}; H.items = build(D, j.lots, r[1]); H.ready = true;
+    return Promise.all([get('hunt.json'), get('gempire.json'), get('gradeimg.json')]).then(function(r){
+      var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.sg = j.site_grades || {}; H.sng = j.site_ng || {}; H.items = build(D, j.lots, r[1]); applyGimg(r[2]); H.ready = true;
     });
   },
   render:function(tab){ $('#quick').classList.add('hide'); if (tab === 'short') renderShort(); else renderHunt(); },
