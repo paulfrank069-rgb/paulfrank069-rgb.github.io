@@ -1,6 +1,6 @@
 // Card Hunt phone app: works offline with the last pages it saw.
 // Site pages: network first, saved copy when offline. App shell and images: saved copy first.
-const V = 'cardhunt-v11';
+const V = 'cardhunt-v18';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './hunt.js'];
 const PAGES = /\/(index\.html|in_review\.html|pipeline\.html)$|\/app\/(hunt|gempire)\.json$/;
 
