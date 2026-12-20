@@ -25,6 +25,29 @@ function fmtDate(iso){ if (!iso) return ''; var d = new Date(iso + 'T12:00:00Z')
 function eraOf(title){ var m = /^(\d{4})/.exec(title || ''); if (!m) return ''; var y = +m[1]; return (y <= 2009 ? 'Vintage' : 'Modern') + ' · ' + y; }
 
 /* ---------- build the list ---------- */
+function gempireItem(g, asof){
+  var grade = Number(g.grade);
+  if (![10, 9.5, 9, 8.5, 8].includes(grade)) return null;
+  // Use a full grade lower, rounding down for half grades. Ignore old flat PSA 8 estimates.
+  var psa = Math.floor(grade) - 1;
+  var verified = Number(g.psa_grade) === psa && !g.doubt && Number.isFinite(g.psa_sold) && g.psa_sold > 0;
+  var sales = verified && Array.isArray(g.comps) ? g.comps : [];
+  var seen = asof ? new Date(asof) : null;
+  var site = g.site || 'Gempire';
+  var preview = g.display_image || g.thumb || g.image;
+  var full = g.display_image || g.image || g.thumb;
+  return {
+    id:g.id, kind:'tag', section:'tag', title:g.title, site:site, type:'auction',
+    era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + grade, tagGrade:grade,
+    lane:'', seen:Number.isFinite(+seen) ? seen : null, score:null, reads:[], blind:null, scoreKind:'tag',
+    alt:verified ? g.psa_sold : null, altBasis:'PSA ' + psa, comps:sales,
+    nSales:sales.length, thin:sales.length < 3, tagDoubt:g.doubt,
+    bid:g.bid, bids:g.bids, bidAsOf:asof, close:new Date(g.end),
+    imgs:preview ? [{src:preview, full:full, alt:g.title, crop:!g.display_image}] : [],
+    link:{href:g.url, text:'Open on ' + site}, lot:'',
+    q:[g.title, g.q, site, 'TAG', grade, 'Gempire'].join(' ').toLowerCase()
+  };
+}
 function build(D, lots, G){
   var items = [], byLot = {};
   (lots || []).forEach(function(l){ byLot[l.lot] = l; });
@@ -55,11 +78,10 @@ function build(D, lots, G){
       bid:l.bid, bids:l.bids, close:new Date(H.closes), closeText:'Mon 21 Dec from 10:00 Bangkok time · lots close one by one', imgs:[],
       link:l.url ? {href:l.url, text:'Open on Fanatics'} : null, lot:l.lot, photoW:l.photo_w, photoH:l.photo_h, q:(l.card + ' ' + l.lot + ' fanatics psa 8').toLowerCase()});
   });
+  H.byId = {};
   ((G && G.lots) || []).forEach(function(g){
-    items.push({id:g.id, kind:'tag', section:'tag', title:g.title, site:g.site, type:'auction', era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + g.grade, tagGrade:+g.grade, lane:'', seen:G.asof ? new Date(G.asof) : null,
-      score:null, reads:[], blind:null, scoreKind:'tag', alt:g.psa8, altBasis:'PSA 8', comps:g.comps || [], nSales:g.n, thin:g.n < 3, tagDoubt:g.doubt,
-      bid:g.bid, bids:g.bids, bidAsOf:G.asof, close:new Date(g.end), imgs:[{src:g.thumb, full:g.image, alt:g.title}],
-      link:{href:g.url, text:'Open on ' + g.site}, lot:'', q:(g.title + ' ' + g.q + ' tag gempire').toLowerCase()});
+    var tag = gempireItem(g, G.asof);
+    if (tag && tag.close > Date.now()) items.push(tag);
   });
   items.forEach(function(it){
     if (!it.eraK) it.eraK = /^vintage/i.test(it.era || '') ? 'vintage' : /^modern/i.test(it.era || '') ? 'modern' : '';
@@ -69,7 +91,7 @@ function build(D, lots, G){
       it.ngWhy = H.sng && H.sng[it.id] || '';
       it.ng = it.ngWhy ? 'Checked 17 Dec, not graded: ' + it.ngWhy : 'Waiting for the regrade with the 16 Dec 16-spot method. The earlier ' + (it.oldKind === 'harsh' ? 'photo read' : 'TAG-style photo score') + ' is not shown, because it used an older method.';
     }
-    it.method = it.kind === 'tag' ? 'TAG slab grade · graded by TAG, not by us' : it.scoreKind === 'g16' ? 'Graded ' + (it.g && it.g.date || '16 Dec') + ' · 16-spot method' + (it.g && it.g.mode === 'wear' ? ' (wear only, no border)' : '') : 'Not graded yet';
+    it.method = it.kind === 'tag' ? 'Graded by TAG' : it.scoreKind === 'g16' ? 'Graded ' + (it.g && it.g.date || '16 Dec') + ' · 16-spot method' + (it.g && it.g.mode === 'wear' ? ' (wear only, no border)' : '') : 'Not graded yet';
     it.spread = it.reads && it.reads.length ? Math.max.apply(null, it.reads) - Math.min.apply(null, it.reads) : null;
     it.maxBid = it.alt ? it.alt * H.pct / 100 : null;
     it.doubt = !!it.tagDoubt || /^(variant doubt|not found)/.test(it.altNote || '') || /unconfirmed|doubtful/i.test(it.altLine || '');
@@ -86,16 +108,18 @@ function recalc(){ H.items.forEach(function(it){ it.maxBid = it.alt ? it.alt * H
 var SORTS = [['score','Score, highest first'],['close','Ending soonest'],['value','Best value (Alt sold minus bid)'],['bidlo','Price, low to high'],['bidhi','Price, high to low'],['room','Most room under max bid'],['alt','Alt last sold, high first'],['newest','Newest found']];
 var FX = {
   venue:{lab:'Venue', val:function(it){ return it.site || 'Other'; }},
-  band:{lab:'TAG band', val:function(it){ var s = it.kind === 'tag' ? (it.tagGrade != null ? it.tagGrade * 100 : null) : bsc(it); if (s == null) return 'ng'; return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : 'lt8'; },
-    order:['10','9','8.5','8','lt8','ng'], name:function(v){ return v === 'ng' ? 'Not graded yet' : v === 'lt8' ? 'Below TAG 8' : 'TAG ' + v; }},
+  band:{lab:'TAG band', val:function(it){ if (it.kind === 'tag') return String(it.tagGrade); var s = bsc(it); if (s == null) return 'ng'; return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : 'lt8'; },
+    order:['10','9.5','9','8.5','8','lt8','ng'], name:function(v){ return v === 'ng' ? 'Not graded yet' : v === 'lt8' ? 'Below TAG 8' : 'TAG ' + v; }},
   grader:{lab:'Grader', val:function(it){ var m = /^(PSA|CGC|TAG|BGS)/i.exec(it.grade || '') || /\b(PSA|CGC|TAG|BGS)\b/i.exec(it.title || ''); return m ? m[1].toUpperCase() : 'Other'; }, order:['PSA','CGC','TAG','BGS','Other']},
   era:{lab:'Era', val:function(it){ return it.eraK || 'unknown'; }, order:['vintage','modern','unknown'], name:function(v){ return v === 'unknown' ? 'Not known' : v.charAt(0).toUpperCase() + v.slice(1); }},
   lang:{lab:'Language', val:function(it){ return /japanese|\bjpn?\b/i.test(it.title || '') ? 'Japanese' : 'English'; }, order:['English','Japanese']}
 };
 var FXK = ['venue','band','grader','era','lang'];
 function worth200(it){ return !(it.alt > 0 && it.alt < 200); }
+// Keep the PSA price floor separate so a fresh TAG tab starts with every auction.
+function chipOn(key){ return key === 'w200' && H.src === 'tag' ? !!H.tagFloor : !!H.chips[key]; }
 var CHIPS = [['w200','Worth $200+ (Alt last sold)',worth200],
-  ['t9','TAG 9+',function(it){ var b = FX.band.val(it); return b === '9' || b === '10'; }],
+  ['t9','TAG 9+',function(it){ return Number(FX.band.val(it)) >= 9; }],
   ['soon','Ends within 24h',function(it){ var l = it.close ? +it.close - Date.now() : -1; return l > 0 && l < 864e5; }],
   ['jp','Japanese',function(it){ return FX.lang.val(it) === 'Japanese'; }],
   ['photo','Has photo',function(it){ return !!it.imgs.length; }],
@@ -104,13 +128,13 @@ function match(it){ return matchX(it, null); }
 function matchX(it, skip){
   if (!inSrc(it, H.src)) return false;
   for (var gi = 0; gi < FXK.length; gi++) { var gk = FXK[gi]; if (gk !== skip && H.fx[gk].length && H.fx[gk].indexOf(FX[gk].val(it)) < 0) return false; }
-  for (var ci = 0; ci < CHIPS.length; ci++) if (CHIPS[ci][0] !== skip && H.chips[CHIPS[ci][0]] && !CHIPS[ci][2](it)) return false;
+  for (var ci = 0; ci < CHIPS.length; ci++) if (CHIPS[ci][0] !== skip && chipOn(CHIPS[ci][0]) && !CHIPS[ci][2](it)) return false;
   if (H.lane !== 'ALL' && (' ' + (it.lane || '') + ' ').indexOf(' ' + H.lane + ' ') < 0) return false;
   if (H.eraF !== 'ALL' && it.eraK !== H.eraF) return false;
   if (H.venue !== 'ALL' && it.site !== H.venue) return false;
   if (H.typeF !== 'ALL' && it.typeK !== H.typeF) return false;
   if (H.gradeF !== 'ALL' && it.grade !== H.gradeF) return false;
-  if (H.minScore && !(it.score >= H.minScore)) return false;
+  if (H.minScore && scoreVal(it) < H.minScore) return false;
   if (H.minAlt && !(it.alt >= H.minAlt)) return false;
   var mk = KS[it.id];
   if (skip !== 'marks' && H.marks === 'must' && mk !== 'keep') return false;
@@ -140,7 +164,11 @@ function sorted(a){
 function flags(it){
   var f = [];
   if (it.kind === 'tag') {
-    if (!it.alt) f.push(['No PSA 8 sale on Alt', 'r']); else { if (it.alt < 200) f.push(['Under $200 floor', 'w']); if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']); if (it.doubt) f.push(['Alt match in doubt', 'w']); }
+    if (!it.alt) f.push(['No verified ' + it.altBasis + ' sale on Alt', 'r']);
+    else {
+      if (it.alt < 200) f.push(['Under $200 floor', 'w']);
+      if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']);
+    }
     return f;
   }
   
@@ -151,8 +179,20 @@ function flags(it){
   if (it.photoW && it.photoW < 1100 && it.imgs.length) f.push(['Small photo', 'w']);
   return f;
 }
+// Provider photos can include grading labels. Keep the same clipped region in every
+// view, including scrollable zoom. Only verified display images can bypass the crop.
+function tagPhoto(img, large){
+  var attrs = ' src="' + esc(large ? img.full : img.src) + '" alt="' + (large ? esc(img.alt) : '') +
+    '" referrerpolicy="no-referrer" decoding="async"' + (large ? '' : ' loading="lazy"');
+  if (!img.crop) return '<img' + attrs + '>';
+  // Clipping the image itself also covers zoom and pinch gestures. Nothing outside
+  // the central card area becomes visible when the surrounding view is resized.
+  return '<span class="tag-crop"><img draggable="false" style="clip-path:inset(42% 20% 18%);pointer-events:none"' + attrs + '></span>';
+}
 function photoHtml(it, cls){
+  if (it.kind === 'tag' && it.imgs[0]) return tagPhoto(it.imgs[0], false);
   if (it.imgs[0]) return '<img src="' + esc(it.imgs[0].src) + '" alt="" loading="lazy" decoding="async">';
+  if (it.kind === 'tag') return '<div class="nophoto"><b>Photo on ' + esc(it.site) + '</b></div>';
   return '<div class="nophoto"><b>Photo on Fanatics</b><span>Lot ' + esc(it.lot) + '</span></div>';
 }
 var STAR = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" stroke-width="2" stroke-linejoin="round"></path></svg>';
@@ -160,18 +200,26 @@ var BANDP = '<p>Band rule: a score at most 1.5 points above a band line (950, 90
 function bsc(it){ var s = it.score; if (s == null || it.kind === 'tag') return s; for (var L = 950; L >= 800; L -= 50) if (s >= L && s <= L + 1.5) return L - 0.01; return s; }
 function tagBand(s){ return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : null; }
 function altQuery(it){
-  var t = (it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title).replace(/\bNM-MT\b|\bPSA ?\d+(\.\d)?\b|\bpokemon\b/gi, ' ').replace(/[#]/g, ' ').replace(/\s+/g, ' ').trim();
-  return 'https://alt.xyz/browse?query=' + encodeURIComponent(t + ' PSA 8') + '&soldListings=true&sortBy=newest_first';
+  var t = (it.kind === 'tag' ? it.title.replace(/\bTAG\s*(?:10|9(?:\.5)?|8(?:\.5)?)\b/gi, ' ').replace(/^\s*[-–:]|[-–:]\s*$/g, '') : it.title).replace(/\bNM-MT\b|\bPSA ?\d+(\.\d)?\b|\bpokemon\b/gi, ' ').replace(/[#]/g, ' ').replace(/\s+/g, ' ').trim();
+  return 'https://alt.xyz/browse?query=' + encodeURIComponent(t + ' ' + (it.altBasis || 'PSA 8')) + '&soldListings=true&sortBy=newest_first';
 }
 function ebtns(it){
   var lk = it.link && it.link.href;
   var graded = it.kind !== 'tag' && it.score != null;
-  var hnote = it.kind === 'tag' ? 'Graded by TAG (the slab grade)' : it.score == null ? 'Not graded yet' : '';
+  var hnote = it.kind === 'tag' ? 'TAG listing grade' : it.score == null ? 'Not graded yet' : '';
   return '<div class="ebtns">' +
     (lk ? '<a class="ebtn" href="' + esc(lk) + '" target="_blank" rel="noopener">Listing Link</a>' : '<span class="ebtn off" aria-disabled="true">Listing Link</span>') +
     '<a class="ebtn" href="' + esc(altQuery(it)) + '" target="_blank" rel="noopener">Alt Sold</a>' +
     '<button type="button" class="ebtn' + (graded ? '' : ' off') + '" data-how="' + esc(it.id) + '">How we graded</button>' +
     (hnote ? '<span class="ebnote">' + esc(hnote) + '</span>' : '') + '</div>';
+}
+function bidDate(it){
+  if (it.kind !== 'tag') return '14 Dec';
+  return it.seen ? it.seen.toLocaleDateString('en-GB', {timeZone:'Asia/Bangkok', day:'numeric', month:'short'}) : 'date unavailable';
+}
+function amount(it, value){
+  if (it.kind !== 'tag' || Number.isInteger(value)) return money(value);
+  return value.toLocaleString('en-US', {style:'currency', currency:'USD'});
 }
 function face(it){
   var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
@@ -179,22 +227,23 @@ function face(it){
   var band = it.score != null ? tagBand(bsc(it)) : null;
   var badge = it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) + (band ? ' · TAG ' + band : '') : it.scoreKind === 'ng' ? 'Not graded yet' : 'Not scored';
   var name = it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title.replace(/\s*\bNM-MT\b/i, '');
-  var bidTxt = it.bid != null ? money(it.bid) : 'n/a', altTxt = it.alt ? money(it.alt) : 'none';
+  var bidTxt = it.bid != null ? amount(it, it.bid) : 'n/a', altTxt = it.alt ? amount(it, it.alt) : 'none';
+  var soldLabel = it.kind === 'tag' ? 'Alt ' + it.altBasis + ' sold' : 'Alt sold';
   var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
-  var maxTxt = it.maxBid != null ? '~' + money(it.maxBid) : 'none';
+  var maxTxt = it.maxBid != null ? '~' + amount(it, it.maxBid) : 'none';
   var ends = endTxt(it.close);
   var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
   var kb = '<button type="button" class="kstar' + (on ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + on + '" aria-label="Must bid" title="Must bid">' + STAR + '</button>';
   var lotA = it.link && it.link.href ? '<a href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + (it.lot ? 'Lot ' + esc(it.lot) : esc(it.site || '') + ' lot') + ' ↗</a>' : '';
   var links = '<span class="mlinks"><a href="' + esc(altQuery(it)) + '" target="_blank" rel="noopener">Alt sold ↗</a>' + lotA + '</span>';
-  var asof = it.kind === 'tag' ? '16 Dec' : '14 Dec';
+  var asof = bidDate(it);
   if (H.layout === 'list') {
     var typ = it.typeK === 'buynow' ? 'Buy it now' : 'Auction';
     return '<article class="erow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="eph">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
       '<div class="esub"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="eprice"><b>' + bidTxt + '</b><span>current bid, ' + asof + '</span></div>' +
-      '<div class="ealt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>' +
+      '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>' +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
       (l ? '<div class="eleft' + (l.c === 'soon' ? ' soon' : '') + '">' + esc(l.t) + (ends ? ' · ' + esc(ends) : '') + '</div>' : '') +
       ebtns(it) + (fl ? '<div class="hfl">' + fl + '</div>' : '') + '</div></article>';
@@ -203,7 +252,7 @@ function face(it){
     return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="mmid"><span class="mnm">' + esc(name) + '</span>' +
       '<span class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span class="msub">' + (l ? esc(l.t) : '') + (it.site ? ' · ' + esc(it.site) : '') + '</span></span>' +
-      '<span class="malt">' + (it.kind === 'tag' ? 'Alt PSA 8 sold' : 'Alt sold') + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>' +
+      '<span class="malt">' + soldLabel + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>' +
       (fl ? '<span class="hfl">' + fl + '</span>' : '') + links + '</div>' +
       '<div class="mright"><span class="mcap">CURRENT BID</span><b class="mbid">' + bidTxt + '</b><span class="masof">' + asof + '</span>' + kb + '</div></article>';
   }
@@ -211,7 +260,7 @@ function face(it){
     (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
     '<div class="mnm">' + esc(name) + '</div>' +
     '<div class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + '' +
-    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div><div class="r"><span class="mcap">' + (it.kind === 'tag' ? 'ALT PSA 8 SOLD' : 'ALT SOLD') + '</span><b>' + altTxt + '</b></div></div>' +
+    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div><div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div></div>' +
     '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
     (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + '</article>';
 }
@@ -238,8 +287,8 @@ function controls(arr, all){
   if (!cnt('tag')) { srcs = srcs.filter(function(s){ return s[0] !== 'tag'; }); srcs[0] = ['ALL','All']; }
   var h = '<div class="hbar">' + srcs.map(function(s){ return '<button class="pill" type="button" data-hsrc="' + s[0] + '" aria-pressed="' + (H.src === s[0]) + '">' + s[1] + '<span class="c">' + cnt(s[0]) + '</span></button>'; }).join('') + '</div>';
   var base = H.items.filter(function(it){ return matchX(it, '__none__'); });
-  h += '<div class="hchips" role="group" aria-label="Quick picks">' + CHIPS.map(function(c){ var n = H.items.filter(function(it){ return matchX(it, c[0]) && c[2](it); }).length; return '<button class="chip" type="button" data-chip="' + c[0] + '" aria-pressed="' + !!H.chips[c[0]] + '">' + c[1] + '<span class="c">' + n + '</span></button>'; }).join('') + '</div>';
-  h += '<div class="sumline erl"><span class="sumtx"><b class="rn">' + arr.length + '</b> result' + (arr.length === 1 ? '' : 's') + (function(){ if (!H.chips.w200) return ''; var n = H.items.filter(function(it){ return matchX(it, 'w200') && !worth200(it); }).length; return n ? ' <span class="hid200">· ' + n + ' under $200 hidden</span>' : ''; })() + (activeCount() ? ' <button type="button" class="lnk" id="hclr2">Clear all filters</button>' : '') + '</span><span class="sright"><span class="sortlab">Sort:</span>' + sortSel() + '<span class="lay" role="group" aria-label="Layout">' +
+  h += '<div class="hchips" role="group" aria-label="Quick picks">' + CHIPS.map(function(c){ var n = H.items.filter(function(it){ return matchX(it, c[0]) && c[2](it); }).length; return '<button class="chip" type="button" data-chip="' + c[0] + '" aria-pressed="' + chipOn(c[0]) + '">' + c[1] + '<span class="c">' + n + '</span></button>'; }).join('') + '</div>';
+  h += '<div class="sumline erl"><span class="sumtx"><b class="rn">' + arr.length + '</b> result' + (arr.length === 1 ? '' : 's') + (function(){ if (!chipOn('w200')) return ''; var n = H.items.filter(function(it){ return matchX(it, 'w200') && !worth200(it); }).length; return n ? ' <span class="hid200">· ' + n + ' under $200 hidden</span>' : ''; })() + (activeCount() ? ' <button type="button" class="lnk" id="hclr2">Clear all filters</button>' : '') + '</span><span class="sright"><span class="sortlab">Sort:</span>' + sortSel() + '<span class="lay" role="group" aria-label="Layout">' +
     [['list','List'],['2','2 col'],['3','3 col']].map(function(o){ return '<button type="button" data-lay="' + o[0] + '" aria-pressed="' + (H.layout === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></span></div>';
   return h;
 }
@@ -274,14 +323,20 @@ function activeCount(){ return FXK.reduce(function(n, k){ return n + H.fx[k].len
 function renderShort(){
   $('#fbtn').classList.remove('hunt-side');
   var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; });
-  var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of 14 Dec; max bid = ' + H.pct + '% of Alt last sold.</p>';
+  var tag = kept.find(function(it){ return it.kind === 'tag'; });
+  var dates = tag ? 'Gempire ' + bidDate(tag) : '14 Dec';
+  if (tag && kept.some(function(it){ return it.kind !== 'tag'; })) dates += ', other bids 14 Dec';
+  var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of ' + dates + '; max bid = ' + H.pct + '% of Alt last sold.</p>';
   if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ☆ on a card in Hunt.</div>'; return; }
   var tot = kept.reduce(function(s, it){ return s + (it.bid || 0); }, 0), totMax = kept.reduce(function(s, it){ return s + (it.maxBid || 0); }, 0);
-  h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">Saved on this phone</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + money(tot) + '</span><span class="x">Max bids add up to ' + money(totMax) + '</span></div></div>';
+  var priced = kept.filter(function(it){ return it.maxBid != null; }).length;
+  var total = priced || !tag ? 'Max bids add up to ' + amount(tag || kept[0], totMax) : 'No matched sales for a maximum';
+  if (tag && priced && priced < kept.length) total += ' (' + priced + ' of ' + kept.length + ' priced)';
+  h += '<div class="mt"><div class="tile"><span class="l">Must bid</span><span class="n">' + kept.length + '</span><span class="x">Saved on this phone</span></div><div class="tile"><span class="l">Bids now / max total</span><span class="n">' + amount(tag || kept[0], tot) + '</span><span class="x">' + total + '</span></div></div>';
   h += '<div class="sumline"><span class="sumtx">' + kept.length + (kept.length === 1 ? ' card · ' : ' cards · ') + sortSel() + '</span></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
-    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? money(it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.alt ? money(it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
+    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.altBasis ? it.altBasis + ' ' : '') + (it.alt ? amount(it, it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
   }).join('') + '</tbody></table></div>';
   $('#main').innerHTML = h;
 }
@@ -309,10 +364,23 @@ document.addEventListener('click', function(e){ var t = e.target.closest && e.ta
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-s16]'); if (!b) return; var s = document.querySelector('#dsheet details.how'); if (s) { s.open = true; s.scrollIntoView({block:'start', behavior:'smooth'}); } });
 /* grading images from Card Hunt: centering with measuring lines, one crop per corner and edge with charged marks circled */
 (function(){ var st = document.createElement('style'); st.textContent = '.gtopn{margin:6px 2px 0;font-size:12.5px;line-height:1.35;opacity:.75}'; document.head.appendChild(st); })();
+(function(){
+  var st = document.createElement('style');
+  st.textContent =
+    '.tag-crop{display:block;width:100%;height:100%;overflow:hidden;-webkit-touch-callout:none;user-select:none}' +
+    '.dph.one .tag-crop,.zp .tag-crop{height:auto;aspect-ratio:3/4;max-height:52vh}' +
+    '.zp .tag-crop{max-height:100%;width:min(100%,70vh)}' +
+    '.zp.zin .tag-crop{width:250%;max-height:none}' +
+    '.tag-crop img,.dph.one .tag-crop img,.zp.zin .tag-crop img,.cmp .cimg .tag-crop img{' +
+      'display:block;max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;object-position:50% 62%;' +
+      'transform:scale(2) translateY(-12%);-webkit-user-drag:none}';
+  document.head.appendChild(st);
+})();
 function applyGimg(M){
   var cards = (M && M.cards) || {}; if (!Object.keys(cards).length) return;
   var up = function(u){ return u && !/^(https?:|data:|\/|\.\.\/)/.test(u) ? '../' + u : u; };
   H.items.forEach(function(it){
+    if (it.kind === 'tag') return;
     var g = cards[it.id] || (it.lot ? cards[it.lot] || cards['lot-' + it.lot] : null); if (!g) return;
     var sp = {}; Object.keys(g.spots || {}).forEach(function(k){ var s = g.spots[k] || {}; sp[k] = {st:s.verdict || '', src:up(s.src), full:up(s.full || s.src), why:s.why || '', charged:!!s.charged, pts:s.pts}; });
     it.gimg = {cf:up(g.centering_front), cb:up(g.centering_back), flr:g.front_lr, ftb:g.front_tb, blr:g.back_lr, btb:g.back_tb, cpf:g.cpf, cpb:g.cpb, note:g.note || '', sf:up(g.surface_front), sb:up(g.surface_back), chg:g.charges || [], gscore:g.score, mode:g.mode, fwl:g.fwl, bwst:g.bwst, spots:sp};
@@ -461,21 +529,25 @@ function openItem(id, push){
 function openTag(it, push){
   var dl = $('#dsheet'), l = A.left(it.close), ks = KS[it.id];
   $('#dtt').textContent = it.title;
-  var h = '<div class="dph one"><button type="button" data-zoom="0" aria-label="Zoom photo"><img src="' + esc(it.imgs[0].full || it.imgs[0].src) + '" alt="' + esc(it.title) + '"></button></div>';
+  var h = it.imgs.length
+    ? '<div class="dph one"><button type="button" data-zoom="0" aria-label="Zoom photo">' + tagPhoto(it.imgs[0], true) + '</button></div>'
+    : '<div class="dph none">' + photoHtml(it) + '</div>';
   h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">Auction</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + '<span class="tag">Gempire TAG</span></div>';
   h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
-  h += '<div class="dscore"><span class="k">Slab grade</span> <b>' + esc(it.grade) + '</b></div><p class="dline">Grade read from the listing title. No TAG cert or subgrades were read, and we have not graded this card ourselves.</p>';
+  h += '<div class="dscore"><span class="k">Listing grade</span> <b>' + esc(it.grade) + '</b></div><p class="dline">Gempire lists this card as ' + esc(it.grade) + '. Suggested bids use ' + it.altBasis + ' sales.</p>';
   var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
   if (fl) h += '<div class="hfl" style="margin:8px 0">' + fl + '</div>';
-  h += '<div class="kv"><div class="tile"><span class="l">Current bid (16 Dec)</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">From Gempire, 16 Dec 05:59 UTC</span></div>' +
+  var snapshot = it.seen ? 'Gempire · ' + A.fmtClose(it.seen) + ' ICT' : 'Gempire';
+  h += '<div class="kv"><div class="tile"><span class="l">Current bid</span><span class="n">' + (it.bid != null ? amount(it, it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(snapshot) + '</span></div>' +
     '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(A.fmtClose(it.close)) + ' Bangkok</span></div></div>';
-  h += '<div class="kv"><div class="tile sugg"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</span><span class="x">' + H.pct + '% of Alt PSA 8 sold, guide only, before shipping</span></div>' +
-    '<div class="tile"><span class="l">Priced from PSA 8, not TAG</span><span class="n">' + (it.alt ? money(it.alt) : 'None') + '</span><span class="x">Middle of the last ' + (it.nSales || 0) + ' Alt PSA 8 sale' + (it.nSales === 1 ? '' : 's') + '</span></div></div>';
-  if (it.tagDoubt) h += '<div class="blk"><p style="font-size:13px"><b>Alt match in doubt:</b> ' + esc(it.tagDoubt) + '</p></div>';
-  h += '<div class="blk hist" id="dhist"><h3>Alt PSA 8 sales used</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · PSA 8</p><table class="ctab"><tbody>' + it.comps.map(function(c){ return '<tr><td>' + esc(c.d) + '</td><td><b>' + money(c.p) + '</b></td><td>' + esc(c.type) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No PSA 8 sale of this card in Alt’s last 90 days.</p>') +
-    '<p style="font-size:12px;color:var(--mut)">TAG has no sales on Alt, so every TAG grade is priced against PSA 8 (the harsh read). Sold history on Alt shows the last 90 days.</p></div>';
+  var basis = it.altBasis;
+  var note = it.alt ? H.pct + '% of the latest verified Alt ' + basis + ' sale on file, before shipping' : 'No verified ' + basis + ' sale on Alt';
+  h += '<div class="kv"><div class="tile sugg"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'None') + '</span><span class="x">' + note + '</span></div>' +
+    '<div class="tile"><span class="l">Alt ' + basis + ' last sold</span><span class="n">' + (it.alt ? amount(it, it.alt) : 'None') + '</span><span class="x">' + esc(lastSale(it).txt) + '</span></div></div>';
+  h += '<div class="blk hist" id="dhist"><h3>Alt ' + basis + ' sales</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · ' + basis + '</p><table class="ctab"><tbody>' + it.comps.map(function(c){ return '<tr><td>' + esc(c.d) + '</td><td><b>' + amount(it, c.p) + '</b></td><td>' + esc(c.type) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No verified Alt ' + basis + ' sale on file for this card.</p>') +
+    '<p style="font-size:12px;color:var(--mut)">Use the PSA grade one below the TAG grade. Round half grades down.</p></div>';
   $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
-  $('#dfoot').innerHTML = '<a class="go red" href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + esc(it.link.text) + '</a><button class="sec2 outl" type="button" id="dhb">PSA 8 sales</button>' +
+  $('#dfoot').innerHTML = '<a class="go red" href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + esc(it.link.text) + '</a><button class="sec2 outl" type="button" id="dhb">' + basis + ' sales</button>' +
     '<button class="sec2' + (ks === 'keep' ? ' on' : '') + '" type="button" data-keep="' + esc(it.id) + '" aria-pressed="' + (ks === 'keep') + '">★</button>';
   if (!dl.open) dl.showModal();
   H.open = it.id;
@@ -483,12 +555,14 @@ function openTag(it, push){
 }
 function zoom(it, k){
   var z = document.createElement('div'); z.className = 'zoom';
-  z.innerHTML = '<div class="zs">' + it.imgs.slice(0, 2).map(function(i){ return '<div class="zp"><img src="' + esc(i.full) + '" alt="' + esc(i.alt) + '"></div>'; }).join('') + '</div><div class="zbar"><span>Double-tap to zoom · swipe for ' + (it.imgs.length > 1 ? 'front / back' : 'more') + '</span><button class="ibtn" type="button" aria-label="Close">✕</button></div>';
+  z.innerHTML = '<div class="zs">' + it.imgs.slice(0, 2).map(function(i){
+    return '<div class="zp">' + (it.kind === 'tag' ? tagPhoto(i, true) : '<img src="' + esc(i.full) + '" alt="' + esc(i.alt) + '">') + '</div>';
+  }).join('') + '</div><div class="zbar"><span>Double-tap to zoom · swipe for ' + (it.imgs.length > 1 ? 'front / back' : 'more') + '</span><button class="ibtn" type="button" aria-label="Close">✕</button></div>';
   $('#dsheet').appendChild(z);
   var zs = $('.zs', z); zs.scrollLeft = k * zs.clientWidth;
   z.addEventListener('click', function(e){ if (e.target.closest('.zbar button')) z.remove(); });
   var last = 0;
-  z.addEventListener('pointerup', function(e){ var p = e.target.closest('.zp'); if (!p) return; var t = Date.now(); if (t - last < 320) { var img = $('img', p), on = p.classList.toggle('zin'); if (on) { var r = img.getBoundingClientRect(); p.scrollLeft = (e.clientX - r.left) * 1.5; p.scrollTop = (e.clientY - r.top) * 1.5; } } last = t; });
+  z.addEventListener('pointerup', function(e){ var p = e.target.closest('.zp'); if (!p) return; var t = Date.now(); if (t - last < 320) { var img = $('.tag-crop', p) || $('img', p), on = p.classList.toggle('zin'); if (on) { var r = img.getBoundingClientRect(); p.scrollLeft = (e.clientX - r.left) * 1.5; p.scrollTop = (e.clientY - r.top) * 1.5; } } last = t; });
 }
 
 /* ---------- filters sheet ---------- */
@@ -509,7 +583,7 @@ function fxPanel(){
   h += '<details class="fxg" data-g="more"' + (H.fxOpen.more ? ' open' : '') + '><summary>More filters</summary>' + moreFilters() + '</details>';
   return h;
 }
-function clearAll(){ H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.marks = 'all'; FXK.forEach(function(k){ H.fx[k] = []; }); H.chips = {w200:1}; H.limit = 40; H.page = 0; }
+function clearAll(){ H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.marks = 'all'; FXK.forEach(function(k){ H.fx[k] = []; }); H.chips = {w200:1}; H.tagFloor = false; H.limit = 40; H.page = 0; }
 function refresh(focusSel){
   H.limit = 40; H.page = 0; save(); A.render();
   if ($('#fs').open) openFilters();
@@ -527,7 +601,14 @@ document.addEventListener('change', function(e){
 });
 document.addEventListener('click', function(e){
   var c = e.target.closest && e.target.closest('[data-chip]');
-  if (c) { var k = c.getAttribute('data-chip'); if (H.chips[k]) delete H.chips[k]; else H.chips[k] = 1; refresh('[data-chip="' + k + '"]'); return; }
+  if (c) {
+    var k = c.getAttribute('data-chip');
+    if (k === 'w200' && H.src === 'tag') H.tagFloor = !H.tagFloor;
+    else if (H.chips[k]) delete H.chips[k];
+    else H.chips[k] = 1;
+    refresh('[data-chip="' + k + '"]');
+    return;
+  }
   if (e.target.closest && e.target.closest('#hclr2')) { clearAll(); refresh(); }
 });
 document.addEventListener('change', function(e){ if (!e.target || e.target.id !== 'hsort') return; H.sort = e.target.value; H.limit = 40; H.page = 0; save(); A.render(); var n = document.getElementById('hsort'); if (n) n.focus(); });
@@ -584,10 +665,28 @@ window.HUNT = {
       var j = r[0]; H.closes = j.closes || '2026-12-21T10:00:00+07:00'; H.sg = j.site_grades || {}; H.sng = j.site_ng || {}; H.items = build(D, j.lots, r[1]); applyGimg(r[2]); H.ready = true;
     });
   },
-  render:function(tab){ $('#quick').classList.add('hide'); if (tab === 'short') renderShort(); else renderHunt(); },
+  render:function(tab){
+    // The app renders every minute. Drop closed auctions from the feed and saved-list view.
+    var now = Date.now();
+    H.items = H.items.filter(function(it){
+      if (it.kind !== 'tag' || it.close > now) return true;
+      delete H.byId[it.id];
+      return false;
+    });
+    $('#quick').classList.add('hide');
+    if (tab === 'short') renderShort(); else renderHunt();
+  },
   search:function(q){ H.q = q; H.limit = 40; H.page = 0; },
   openItem:openItem, openFilters:openFilters, has:function(id){ return !!H.byId[id]; },
   count:function(){ return H.items.filter(match).length; },
   _H:H
 };
+// On a cold cache the list pages can finish before this external script.
+// The shell then has parsed cards but couldn't call HUNT.load yet.
+if (A.S.data && !H.ready) {
+  var notice = $('#toast');
+  if (notice && notice.textContent === 'Could not refresh') notice.classList.remove('on');
+  window.HUNT.load(A.S.data).then(function(){ A.render(); })
+    .catch(function(){ A.toast('Could not refresh'); });
+}
 })();
