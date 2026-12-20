@@ -25,13 +25,36 @@ function fmtDate(iso){ if (!iso) return ''; var d = new Date(iso + 'T12:00:00Z')
 function eraOf(title){ var m = /^(\d{4})/.exec(title || ''); if (!m) return ''; var y = +m[1]; return (y <= 2009 ? 'Vintage' : 'Modern') + ' · ' + y; }
 
 /* ---------- build the list ---------- */
+var PSA_LEVELS = [10, 9, 8, 7];
+function validAltSale(sale, grade){
+  if (!sale || !Number.isFinite(sale.p) || sale.p <= 0 || !/^\d{4}-\d\d-\d\d$/.test(sale.d)) return null;
+  if ((sale.grade != null && Number(sale.grade) !== grade) ||
+      (sale.psa_grade != null && Number(sale.psa_grade) !== grade)) return null;
+  var day = new Date(sale.d + 'T00:00:00Z');
+  if (!Number.isFinite(+day) || day.toISOString().slice(0,10) !== sale.d || +day > Date.now() + 7 * 3600000) return null;
+  return {p:sale.p, d:sale.d};
+}
+function sameAltDay(stamp, iso){
+  if (stamp === iso) return true;
+  var m = /^([A-Za-z]{3}) (\d{1,2}), (\d{4})$/.exec(stamp);
+  return !!m && m[3] === iso.slice(0,4) && m[1] === MON[+iso.slice(5,7) - 1] && +m[2] === +iso.slice(8);
+}
 function gempireItem(g, asof){
   var grade = Number(g.grade);
   if (![10, 9.5, 9, 8.5, 8].includes(grade)) return null;
-  // Use a full grade lower, rounding down for half grades. Ignore old flat PSA 8 estimates.
-  var psa = Math.floor(grade) - 1;
-  var verified = Number(g.psa_grade) === psa && !g.doubt && Number.isFinite(g.psa_sold) && g.psa_sold > 0;
-  var sales = verified && Array.isArray(g.comps) ? g.comps : [];
+  // The starred grade alone sets the maximum, including on half-grade lots.
+  var psa = Math.floor(grade) - 1, prices = {};
+  PSA_LEVELS.forEach(function(level){
+    prices[level] = !g.doubt && g.psa_sales ? validAltSale(g.psa_sales[level], level) : null;
+  });
+  var basis = prices[psa], sales = Array.isArray(g.comps) ? g.comps : [];
+  var recent = sales[0];
+  if (!basis || Number(g.psa_grade) !== psa || g.psa_sold !== basis.p ||
+      (sales.length && (!recent || recent.p !== basis.p || !sameAltDay(recent.d, basis.d)))) {
+    prices[psa] = basis = null;
+    sales = [];
+  }
+
   var seen = asof ? new Date(asof) : null;
   var site = g.site || 'Gempire';
   var preview = g.display_image || g.thumb || g.image;
@@ -40,7 +63,7 @@ function gempireItem(g, asof){
     id:g.id, kind:'tag', section:'tag', title:g.title, site:site, type:'auction',
     era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + grade, tagGrade:grade,
     lane:'', seen:Number.isFinite(+seen) ? seen : null, score:null, reads:[], blind:null, scoreKind:'tag',
-    alt:verified ? g.psa_sold : null, altBasis:'PSA ' + psa, comps:sales,
+    alt:basis ? basis.p : null, altBasis:'PSA ' + psa, psaBasis:psa, psaSales:prices, comps:sales,
     nSales:sales.length, thin:sales.length < 3, tagDoubt:g.doubt,
     bid:g.bid, bids:g.bids, bidAsOf:asof, close:new Date(g.end),
     imgs:preview ? [{src:preview, full:full, alt:g.title, crop:false}] : [],
@@ -164,8 +187,8 @@ function sorted(a){
 function flags(it){
   var f = [];
   if (it.kind === 'tag') {
-    if (!it.alt) f.push(['No verified ' + it.altBasis + ' sale on Alt', 'r']);
-    else {
+    if (it.alt) {
+
       if (it.alt < 200) f.push(['Under $200 floor', 'w']);
       if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']);
     }
@@ -179,15 +202,10 @@ function flags(it){
   if (it.photoW && it.photoW < 1100 && it.imgs.length) f.push(['Small photo', 'w']);
   return f;
 }
-// Provider photos can include grading labels. Keep the same clipped region in every
-// view, including scrollable zoom. Only verified display images can bypass the crop.
 function tagPhoto(img, large){
-  var attrs = ' src="' + esc(large ? img.full : img.src) + '" alt="' + (large ? esc(img.alt) : '') +
-    '" referrerpolicy="no-referrer" decoding="async"' + (large ? '' : ' loading="lazy"');
-  if (!img.crop) return '<img' + attrs + '>';
-  // Clipping the image itself also covers zoom and pinch gestures. Nothing outside
-  // the central card area becomes visible when the surrounding view is resized.
-  return '<span class="tag-crop"><img draggable="false" style="clip-path:inset(42% 20% 18%);pointer-events:none"' + attrs + '></span>';
+  return '<img class="tag-photo" src="' + esc(large ? img.full : img.src) + '" alt="' + (large ? esc(img.alt) : '') +
+    '" referrerpolicy="no-referrer" decoding="async"' + (large ? '' : ' loading="lazy"') + '>';
+
 }
 function photoHtml(it, cls){
   if (it.kind === 'tag' && it.imgs[0]) return tagPhoto(it.imgs[0], false);
@@ -221,6 +239,20 @@ function amount(it, value){
   if (it.kind !== 'tag' || Number.isInteger(value)) return money(value);
   return value.toLocaleString('en-US', {style:'currency', currency:'USD'});
 }
+function psaSalesHtml(it){
+  var entries = PSA_LEVELS.map(function(level){
+    var sale = it.psaSales[level], basis = level === it.psaBasis;
+    var label = 'PSA ' + level + (basis ? ' <span class="psa-star" aria-label="Suggested max basis">★</span>' : '');
+    var value = '<span class="psa-missing">No Alt sale</span>';
+    if (sale) {
+      var date = sale.d.split('-'), stamp = +date[2] + ' ' + MON[+date[1] - 1] + ' ' + date[0];
+      value = '<b class="psa-amount">' + amount(it, sale.p) + '</b><time datetime="' + sale.d + '">' + stamp + '</time>';
+    }
+    return '<div class="psa-row' + (basis ? ' psa-basis' : '') + '" data-psa="' + level + '">' +
+      '<span class="psa-level">' + label + '</span>' + value + '</div>';
+  });
+  return '<div class="psa-sales"><div class="psa-head">Alt last sold</div>' + entries.join('') + '</div>';
+}
 function face(it){
   var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
   var gr = it.grade || ((/\b(PSA|TAG|CGC|BGS) ?[\d.]+/i.exec(it.title) || [])[0]) || '';
@@ -228,7 +260,7 @@ function face(it){
   var badge = it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) + (band ? ' · TAG ' + band : '') : it.scoreKind === 'ng' ? 'Not graded yet' : 'Not scored';
   var name = it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title.replace(/\s*\bNM-MT\b/i, '');
   var bidTxt = it.bid != null ? amount(it, it.bid) : 'n/a', altTxt = it.alt ? amount(it, it.alt) : 'none';
-  var soldLabel = it.kind === 'tag' ? 'Alt ' + it.altBasis + ' sold' : 'Alt sold';
+  var soldLabel = 'Alt sold', panel = it.kind === 'tag' ? psaSalesHtml(it) : '';
   var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
   var maxTxt = it.maxBid != null ? '~' + amount(it, it.maxBid) : 'none';
   var ends = endTxt(it.close);
@@ -243,7 +275,7 @@ function face(it){
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
       '<div class="esub"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="eprice"><b>' + bidTxt + '</b><span>current bid, ' + asof + '</span></div>' +
-      '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>' +
+      (panel || '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>') +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
       (l ? '<div class="eleft' + (l.c === 'soon' ? ' soon' : '') + '">' + esc(l.t) + (ends ? ' · ' + esc(ends) : '') + '</div>' : '') +
       ebtns(it) + (fl ? '<div class="hfl">' + fl + '</div>' : '') + '</div></article>';
@@ -252,7 +284,8 @@ function face(it){
     return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="mmid"><span class="mnm">' + esc(name) + '</span>' +
       '<span class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span class="msub">' + (l ? esc(l.t) : '') + (it.site ? ' · ' + esc(it.site) : '') + '</span></span>' +
-      '<span class="malt">' + soldLabel + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>' +
+      (panel ? panel + '<span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span>' :
+        '<span class="malt">' + soldLabel + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>') +
       (fl ? '<span class="hfl">' + fl + '</span>' : '') + links + '</div>' +
       '<div class="mright"><span class="mcap">CURRENT BID</span><b class="mbid">' + bidTxt + '</b><span class="masof">' + asof + '</span>' + kb + '</div></article>';
   }
@@ -260,8 +293,9 @@ function face(it){
     (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
     '<div class="mnm">' + esc(name) + '</div>' +
     '<div class="mln"><span class="mbadge' + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + '' +
-    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div><div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div></div>' +
-    '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
+    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div>' +
+      (panel ? '' : '<div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div>') + '</div>' + panel +
+    '<span class="msug' + (panel ? ' tag-suggestion' : '') + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
     (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + '</article>';
 }
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -336,7 +370,7 @@ function renderShort(){
   h += '<div class="sumline"><span class="sumtx">' + kept.length + (kept.length === 1 ? ' card · ' : ' cards · ') + sortSel() + '</span></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
-    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'none') + '</td><td data-l="Alt last">' + (it.altBasis ? it.altBasis + ' ' : '') + (it.alt ? amount(it, it.alt) : 'none') + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
+    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'none') + '</td>' + (it.kind === 'tag' ? '<td class="psa-cell">' + psaSalesHtml(it) : '<td data-l="Alt last">' + (it.alt ? amount(it, it.alt) : 'none')) + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
   }).join('') + '</tbody></table></div>';
   $('#main').innerHTML = h;
 }
@@ -367,13 +401,20 @@ document.addEventListener('click', function(e){ var b = e.target.closest && e.ta
 (function(){
   var st = document.createElement('style');
   st.textContent =
-    '.tag-crop{display:block;width:100%;height:100%;overflow:hidden;-webkit-touch-callout:none;user-select:none}' +
-    '.dph.one .tag-crop,.zp .tag-crop{height:auto;aspect-ratio:3/4;max-height:52vh}' +
-    '.zp .tag-crop{max-height:100%;width:min(100%,70vh)}' +
-    '.zp.zin .tag-crop{width:250%;max-height:none}' +
-    '.tag-crop img,.dph.one .tag-crop img,.zp.zin .tag-crop img,.cmp .cimg .tag-crop img{' +
-      'display:block;max-width:none;max-height:none;width:100%;height:100%;object-fit:cover;object-position:50% 62%;' +
-      'transform:scale(2) translateY(-12%);-webkit-user-drag:none}';
+    '.cmp .cimg img.tag-photo,.tag-photo{object-fit:contain}' +
+    '.psa-sales{width:100%;max-width:360px;min-width:0;container-type:inline-size;color:var(--ink2);font-size:12.5px;line-height:1.35;font-variant-numeric:tabular-nums}' +
+    '.psa-head{font-weight:650;margin-bottom:2px;color:var(--ink2)}' +
+    '.psa-row{display:grid;grid-template-columns:auto 1fr 6em;align-items:baseline;gap:0 4px;padding:3px 5px;border-radius:5px;white-space:nowrap}' +
+    '.psa-row time,.psa-amount,.psa-missing{text-align:right}.psa-amount{min-width:0;white-space:normal;overflow-wrap:anywhere}' +
+    '.psa-row time{font-size:.93em}.psa-amount{color:var(--ink)}.psa-missing{grid-column:2/-1}' +
+    '.psa-basis{background:var(--soft);color:var(--pri-ink);font-weight:650}.psa-basis .psa-amount,.psa-star{color:var(--pri)}' +
+    '.cmp td.psa-cell{min-width:222px}.hgrid.l3 .msug.tag-suggestion{display:block}' +
+    '@media(max-width:700px){.cmp td.psa-cell{min-width:0;grid-column:1/-1}}' +
+    '@media(min-width:1000px){.ebd .psa-sales{font-size:14px}}' +
+    '@container(max-width:224px){.psa-row{font-size:12px;gap:0 3px;padding:3px}}' +
+    '@container(max-width:197px){.psa-row{grid-template-columns:auto 1fr}.psa-row time{grid-column:1/-1}}' +
+    '@container(max-width:145px){.psa-row{font-size:10.5px;gap:0 2px;padding:3px 2px}.psa-level{letter-spacing:-.2px}}';
+
   document.head.appendChild(st);
 })();
 function applyGimg(M){
@@ -542,8 +583,8 @@ function openTag(it, push){
     '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(A.fmtClose(it.close)) + ' Bangkok</span></div></div>';
   var basis = it.altBasis;
   var note = it.alt ? H.pct + '% of the latest verified Alt ' + basis + ' sale on file, before shipping' : 'No verified ' + basis + ' sale on Alt';
-  h += '<div class="kv"><div class="tile sugg"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'None') + '</span><span class="x">' + note + '</span></div>' +
-    '<div class="tile"><span class="l">Alt ' + basis + ' last sold</span><span class="n">' + (it.alt ? amount(it, it.alt) : 'None') + '</span><span class="x">' + esc(lastSale(it).txt) + '</span></div></div>';
+  h += psaSalesHtml(it) + '<div class="kv"><div class="tile sugg" style="grid-column:1/-1"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'None') + '</span><span class="x">' + note + '</span></div></div>';
+
   h += '<div class="blk hist" id="dhist"><h3>Alt ' + basis + ' sales</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · ' + basis + '</p><table class="ctab"><tbody>' + it.comps.map(function(c){ return '<tr><td>' + esc(c.d) + '</td><td><b>' + amount(it, c.p) + '</b></td><td>' + esc(c.type) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No verified Alt ' + basis + ' sale on file for this card.</p>') +
     '<p style="font-size:12px;color:var(--mut)">Use the PSA grade one below the TAG grade. Round half grades down.</p></div>';
   $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
@@ -562,7 +603,7 @@ function zoom(it, k){
   var zs = $('.zs', z); zs.scrollLeft = k * zs.clientWidth;
   z.addEventListener('click', function(e){ if (e.target.closest('.zbar button')) z.remove(); });
   var last = 0;
-  z.addEventListener('pointerup', function(e){ var p = e.target.closest('.zp'); if (!p) return; var t = Date.now(); if (t - last < 320) { var img = $('.tag-crop', p) || $('img', p), on = p.classList.toggle('zin'); if (on) { var r = img.getBoundingClientRect(); p.scrollLeft = (e.clientX - r.left) * 1.5; p.scrollTop = (e.clientY - r.top) * 1.5; } } last = t; });
+  z.addEventListener('pointerup', function(e){ var p = e.target.closest('.zp'); if (!p) return; var t = Date.now(); if (t - last < 320) { var img = $('img', p), on = p.classList.toggle('zin'); if (on) { var r = img.getBoundingClientRect(); p.scrollLeft = (e.clientX - r.left) * 1.5; p.scrollTop = (e.clientY - r.top) * 1.5; } } last = t; });
 }
 
 /* ---------- filters sheet ---------- */
