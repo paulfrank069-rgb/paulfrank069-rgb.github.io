@@ -43,7 +43,7 @@ function gempireItem(g, asof){
     alt:verified ? g.psa_sold : null, altBasis:'PSA ' + psa, comps:sales,
     nSales:sales.length, thin:sales.length < 3, tagDoubt:g.doubt,
     bid:g.bid, bids:g.bids, bidAsOf:asof, close:new Date(g.end),
-    imgs:preview ? [{src:preview, full:full, alt:g.title, crop:!g.display_image}] : [],
+    imgs:preview ? [{src:preview, full:full, alt:g.title, crop:false}] : [],
     link:{href:g.url, text:'Open on ' + site}, lot:'',
     q:[g.title, g.q, site, 'TAG', grade, 'Gempire'].join(' ').toLowerCase()
   };
