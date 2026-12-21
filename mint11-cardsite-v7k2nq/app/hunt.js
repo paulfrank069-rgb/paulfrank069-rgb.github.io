@@ -709,8 +709,9 @@ window.HUNT = {
   render:function(tab){
     // The app renders every minute. Drop closed auctions from the feed and saved-list view.
     var now = Date.now();
+    // Frank 21 Dec 2026: if a card expires, remove it. Any card/lot with a valid close time that has passed is hidden.
     H.items = H.items.filter(function(it){
-      if (it.kind !== 'tag' || it.close > now) return true;
+      if (!(it.close && +it.close <= now)) return true;
       delete H.byId[it.id];
       return false;
     });
