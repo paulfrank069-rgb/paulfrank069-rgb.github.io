@@ -273,10 +273,15 @@ function gradeAction(it){
 }
 function gradeExtras(it){
   var lane = it.upgrade_lane, c = it.consensus;
-  var labels = {'8_to_9plus':'8 → 9+', '9_to_10':'9 → 10'};
+  var labels = {'8_to_9plus':'8 → 9+', '8.5_to_9plus':'8.5 → 9+', '9_to_10':'9 → 10'};
   var out = [];
   if (typeof lane === 'string' && lane.trim()) out.push('Upgrade ' + (labels[lane] || lane.replace(/_/g, ' ')));
   if (typeof it.target_grade === 'string' && it.target_grade.trim()) out.push('Target ' + it.target_grade);
+  if (c && Array.isArray(c.ballots) && c.ballots.length) {
+    var pass = c.ballots.filter(function(v){ return v.verdict === 'PASS'; }).length;
+    out.push(pass + '/' + c.ballots.length + ' PASS');
+    c = null;
+  }
   if (c && typeof c === 'object') c = c.verdict || c.status || c.summary || c.decision;
   if ((typeof c === 'string' && c.trim()) || typeof c === 'number') out.push('Consensus ' + c);
   return out.length ? '<div class="proof-extra">' + out.map(esc).join(' · ') + '</div>' : '';
@@ -500,6 +505,7 @@ function spotMap(it){
 (function(){
   var style = document.createElement('style');
   style.textContent = [
+    '@media(max-width:480px){.hgrid .erow .ealt{white-space:normal}.hgrid .erow .edate{display:inline-block;max-width:100%;white-space:normal}}',
     '.hgrid .mbadge.proof-badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.45}',
     '.hgrid .mc .proof-go{min-height:40px;border:1px solid var(--pri);color:var(--pri-ink);background:var(--bg);border-radius:9px;font-weight:600;line-height:1.3;padding:7px 4px;max-width:100%;white-space:normal;font-size:12px}',
     '.hgrid .proof-extra,#dsheet .proof-extra{color:var(--ink2);font-size:12px;line-height:1.45;overflow-wrap:anywhere}',
@@ -613,6 +619,7 @@ function subsHtml(it){
     ['Surface',points('surface',surfaceTotal)]
   ];
   if (gradeNum(deductions.uncertainty) != null) costs.push(['Visibility reserve',points('uncertainty')]);
+  if (gradeNum(deductions.cap_adjustment)) costs.push(['Score cap adjustment',points('cap_adjustment')]);
   if (gradeNum(deductions.rounding_adjustment)) costs.push(['Rounding adjustment',points('rounding_adjustment'),true]);
   var h = '<div class="grade-paper"><h3>' + (isCx(it) ? 'Conservative score' : 'Recorded score') + ' · ' + esc(gradeLabel(it)) + '</h3>';
   if (typeof g.how === 'string') h += line(g.how,'proof-small');
@@ -621,6 +628,15 @@ function subsHtml(it){
     return '<dt>' + row[0] + '</dt><dd>' + display + '</dd>';
   }).join('') + '</dl>';
   else h += '<p>Unscored. The inspection notes are available below.</p>';
+  var c = it.consensus;
+  if (c && Array.isArray(c.ballots) && c.ballots.length) {
+    h += '<h3>Grader consensus · ' + esc(c.verdict || '') + '</h3><dl>';
+    c.ballots.forEach(function(b){
+      h += '<dt class="grader-ballot">Grader ' + esc(String(b.reader)) + '</dt><dd>' + esc(String(b.verdict)) + ' · ' + esc(gradeNum(b.score) == null ? 'Unscored' : String(b.score)) + '</dd>';
+    });
+    h += '</dl>';
+    if (c.rule === 'UNANIMOUS_PASS_DROP_VETO') h += line('A pass requires all three votes. Any DROP rules out the card.','proof-small');
+  }
   h += '<h3>Centering</h3>' + line(p.centering_notes || sub.CNTR || it.cmeas || gi.note);
   h += '<div class="proof-grid proof-wide">' + sides.map(function(side,i){
     var face = side[0], caption = '<span>L/R ' + esc(ratio(face,'lr')) + '</span><span>T/B ' + esc(ratio(face,'tb')) + '</span>';
@@ -645,7 +661,7 @@ function subsHtml(it){
     if (zones.length) cap += '<span class="proof-small proof-zones">' + esc(zones.join(' · ')) + '</span>';
     return picture(i === 0 ? gi.sf : gi.sb,side[1] + ' surface',cap);
   }).join('') + '</div>';
-  if (Array.isArray(p.partial_sites) && p.partial_sites.length) h += line('Partly visible sites · ' + p.partial_sites.join(', '));
+  if (Array.isArray(p.partial_sites) && p.partial_sites.length) h += line('Limited visibility · ' + p.partial_sites.join(', '));
   var notes = p.deep_second_pass_notes;
   if (typeof notes === 'string') notes = [notes];
   if (Array.isArray(notes) && notes.length) h += '<h3>8× review notes</h3>' + notes.map(function(t){return line(t);}).join('');
