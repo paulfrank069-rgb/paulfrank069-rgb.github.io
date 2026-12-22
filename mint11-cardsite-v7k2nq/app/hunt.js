@@ -5,7 +5,7 @@ var A = window.APP, $ = A.$, $$ = A.$$, esc = A.esc, money = A.money;
 var H = {items:[], byId:{}, ready:false, q:'', limit:40,
   src:'ALL', lane:'ALL', eraF:'ALL', venue:'ALL', typeF:'ALL', gradeF:'ALL', minScore:0, minAlt:0, hideSkipped:false, marks:'all', onlyPhoto:false, sort:'score',
   layout:'list', mode:'infinite', page:0, pct:80, spreadFlag:50,
-  fx:{venue:[], band:[], grader:[], era:[], lang:[]}, chips:{w200:1}, fxOpen:{venue:1, band:1, grader:1, era:1, lang:1, marks:1}};
+  fx:{venue:[], band:[], grader:[], era:[], lang:[]}, chips:{}, fxOpen:{venue:1, band:1, grader:1, era:1, lang:1, marks:1}};
 var URLP = new URLSearchParams(location.search);
 try { var sv = JSON.parse(localStorage.getItem('ch-hunt') || '{}'); ['sort','pct','spreadFlag','hideSkipped','marks'].forEach(function(k){ if (sv[k] != null) H[k] = sv[k]; }); if (sv.lay2 && sv.layout) H.layout = sv.layout; if (sv.w200off) delete H.chips.w200; if (H.marks !== 'must') H.marks = 'all'; } catch(e) {}
 if (URLP.get('layout')) H.layout = URLP.get('layout');
@@ -92,6 +92,7 @@ function build(D, lots, G){
       lot:lotNo || '', photoW:l ? l.photo_w : null, photoH:l ? l.photo_h : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
     var sg = H.sg && H.sg[c.id];
     if (sg) { o.score = sg.score; o.scoreKind = 'g16'; o.g = sg; o.subs = sg.subs; o.cmeas = sg.cmeas; o.reads = []; o.blind = null; o.expected = ''; }
+    if (sg && sg.daily) { o.alt = null; o.altLine = 'Alt last sold —'; }
     o.upgrade_lane = c.upgrade_lane || (l && l.upgrade_lane);
     o.target_grade = c.target_grade || (l && l.target_grade);
     o.consensus = c.consensus || (l && l.consensus);
@@ -273,10 +274,10 @@ function gradeAction(it){
 }
 function gradeExtras(it){
   var lane = it.upgrade_lane, c = it.consensus;
-  var labels = {'8_to_9plus':'8 → 9+', '8.5_to_9plus':'8.5 → 9+', '9_to_10':'9 → 10'};
+  var labels = {'8_to_8.5plus':'8 → 8.5+', '8.5_to_9plus':'8.5 → 9+', '9_to_9.5plus':'9 → 9.5+ / CGC 10'};
   var out = [];
   if (typeof lane === 'string' && lane.trim()) out.push('Upgrade ' + (labels[lane] || lane.replace(/_/g, ' ')));
-  if (typeof it.target_grade === 'string' && it.target_grade.trim()) out.push('Target ' + it.target_grade);
+  if (typeof it.target_grade === 'string' && it.target_grade.trim()) out.push('Target ' + it.target_grade + (it.proof && it.proof.cutoff ? ' (>' + it.proof.cutoff + ')' : ''));
   if (c && Array.isArray(c.ballots) && c.ballots.length) {
     var pass = c.ballots.filter(function(v){ return v.verdict === 'PASS'; }).length;
     out.push(pass + '/' + c.ballots.length + ' PASS');
@@ -294,7 +295,7 @@ function ebtns(it){
     gradeAction(it) + (it.kind === 'tag' ? '<span class="ebnote">TAG listing grade</span>' : '') + '</div>';
 }
 function bidDate(it){
-  if (it.kind !== 'tag') return '14 Dec';
+  if (it.kind !== 'tag') return it.g && it.g.date || '22 Dec';
   return it.seen ? it.seen.toLocaleDateString('en-GB', {timeZone:'Asia/Bangkok', day:'numeric', month:'short'}) : 'date unavailable';
 }
 function amount(it, value){
@@ -320,10 +321,10 @@ function face(it){
   var gr = it.grade || ((/\b(PSA|TAG|CGC|BGS) ?[\d.]+/i.exec(it.title) || [])[0]) || '';
   var badge = esc(gradeLabel(it));
   var name = it.kind === 'tag' ? it.title.replace(/^TAG ?[\d.]+\s*[-–:]?\s*/i, '') : it.title.replace(/\s*\bNM-MT\b/i, '');
-  var bidTxt = it.bid != null ? amount(it, it.bid) : 'n/a', altTxt = it.alt ? amount(it, it.alt) : 'none';
+  var bidTxt = it.bid != null ? amount(it, it.bid) : 'n/a', altTxt = it.alt ? amount(it, it.alt) : it.kind === 'tag' ? 'none' : '—';
   var soldLabel = 'Alt sold', panel = it.kind === 'tag' ? psaSalesHtml(it) : '';
   var over = it.maxBid != null && it.bid != null && it.bid > it.maxBid;
-  var maxTxt = it.maxBid != null ? '~' + amount(it, it.maxBid) : 'none';
+  var maxTxt = it.maxBid != null ? '~' + amount(it, it.maxBid) : it.kind === 'tag' ? 'none' : '—';
   var ends = endTxt(it.close);
   var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
   var kb = '<button type="button" class="kstar' + (on ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + on + '" aria-label="Must bid" title="Must bid">' + STAR + '</button>';
@@ -335,7 +336,7 @@ function face(it){
     return '<article class="erow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="eph">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
       '<div class="esub"><span class="mbadge' + (hasProof(it) ? ' proof-badge' : '') + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + gradeExtras(it) + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
-      '<div class="eprice"><b>' + bidTxt + '</b><span>current bid, ' + asof + '</span></div>' +
+      '<div class="eprice"><b>' + bidTxt + '</b><span>' + (it.typeK === 'buynow' ? 'asking price, ' : 'current bid, ') + asof + '</span></div>' +
       (panel || '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>') +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
       (l ? '<div class="eleft' + (l.c === 'soon' ? ' soon' : '') + '">' + esc(l.t) + (ends ? ' · ' + esc(ends) : '') + '</div>' : '') +
@@ -348,13 +349,13 @@ function face(it){
       (panel ? panel + '<span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span>' :
         '<span class="malt">' + soldLabel + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>') +
       (fl ? '<span class="hfl">' + fl + '</span>' : '') + links + '</div>' +
-      '<div class="mright"><span class="mcap">CURRENT BID</span><b class="mbid">' + bidTxt + '</b><span class="masof">' + asof + '</span>' + kb + '</div></article>';
+      '<div class="mright"><span class="mcap">' + (it.typeK === 'buynow' ? 'ASKING PRICE' : 'CURRENT BID') + '</span><b class="mbid">' + bidTxt + '</b><span class="masof">' + asof + '</span>' + kb + '</div></article>';
   }
   return '<article class="mc' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mph">' + photoHtml(it) +
     (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
     '<div class="mnm">' + esc(name) + '</div>' +
     '<div class="mln"><span class="mbadge' + (hasProof(it) ? ' proof-badge' : '') + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + gradeExtras(it) +
-    '<div class="mnums"><div><span class="mcap">CURRENT BID</span><b>' + bidTxt + '</b></div>' +
+    '<div class="mnums"><div><span class="mcap">' + (it.typeK === 'buynow' ? 'ASKING PRICE' : 'CURRENT BID') + '</span><b>' + bidTxt + '</b></div>' +
       (panel ? '' : '<div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div>') + '</div>' + panel +
     '<span class="msug' + (panel ? ' tag-suggestion' : '') + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
     (fl ? '<div class="hfl">' + fl + '</div>' : '') + links + gradeAction(it) + '</article>';
@@ -420,8 +421,8 @@ function renderShort(){
   $('#fbtn').classList.remove('hunt-side');
   var kept = H.items.filter(function(it){ return KS[it.id] === 'keep'; });
   var tag = kept.find(function(it){ return it.kind === 'tag'; });
-  var dates = tag ? 'Gempire ' + bidDate(tag) : '14 Dec';
-  if (tag && kept.some(function(it){ return it.kind !== 'tag'; })) dates += ', other bids 14 Dec';
+  var dates = tag ? 'Gempire ' + bidDate(tag) : '22 Dec';
+  if (tag && kept.some(function(it){ return it.kind !== 'tag'; })) dates += ', other bids 22 Dec';
   var h = '<p class="asof">Your Must bid list stays saved on this phone. Bids as of ' + dates + '; max bid = ' + H.pct + '% of Alt last sold.</p>';
   if (!kept.length) { $('#main').innerHTML = h + '<div class="empty">No Must bid cards yet. Tap ☆ on a card in Hunt.</div>'; return; }
   var tot = kept.reduce(function(s, it){ return s + (it.bid || 0); }, 0), totMax = kept.reduce(function(s, it){ return s + (it.maxBid || 0); }, 0);
@@ -432,7 +433,7 @@ function renderShort(){
   h += '<div class="sumline"><span class="sumtx">' + kept.length + (kept.length === 1 ? ' card · ' : ' cards · ') + sortSel() + '</span></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
-    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : hasProof(it) ? 'Unscored' : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'none') + '</td>' + (it.kind === 'tag' ? '<td class="psa-cell">' + psaSalesHtml(it) : '<td data-l="Alt last">' + (it.alt ? amount(it, it.alt) : 'none')) + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
+    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : hasProof(it) ? 'Unscored' : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : it.kind === 'tag' ? 'none' : '—') + '</td>' + (it.kind === 'tag' ? '<td class="psa-cell">' + psaSalesHtml(it) : '<td data-l="Alt last">' + (it.alt ? amount(it, it.alt) : 'none')) + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
   }).join('') + '</tbody></table></div>';
   $('#main').innerHTML = h;
 }
@@ -622,6 +623,7 @@ function subsHtml(it){
   if (gradeNum(deductions.cap_adjustment)) costs.push(['Score cap adjustment',points('cap_adjustment')]);
   if (gradeNum(deductions.rounding_adjustment)) costs.push(['Rounding adjustment',points('rounding_adjustment'),true]);
   var h = '<div class="grade-paper"><h3>' + (isCx(it) ? 'Conservative score' : 'Recorded score') + ' · ' + esc(gradeLabel(it)) + '</h3>';
+  h += gradeExtras(it);
   if (typeof g.how === 'string') h += line(g.how,'proof-small');
   if (graded) h += '<dl>' + costs.map(function(row){
     var display = row[2] ? (row[1] > 0 ? '−' : '+') + Math.abs(row[1]) + ' pts' : pts(row[1]);
@@ -689,9 +691,9 @@ function openItem(id, push){
   if (it.grade) h += '<p class="dline"><b>Current grade</b> ' + esc(it.grade) + '</p>';
   var altl = it.alt ? (it.bid != null ? A.ratio(it.bid / it.alt) + ' last sold ' : 'Last sold ') + money(it.alt) + ' PSA 8' + (it.altDate ? ' (' + fmtDate(it.altDate) + ')' : '') + ' · Alt' : 'No Alt sale on file';
   if (it.kind === 'site' && !it.lot && it.altLine) altl = it.altLine;
-  h += '<div class="kv"><div class="tile"><span class="l">Current bid' + (it.kind === 'lot' || it.lot ? ' (14 Dec)' : '') + '</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(altl) + (it.doubt && it.altNote ? ' · ' + esc(it.altNote) : '') + '</span></div>' +
+  h += '<div class="kv"><div class="tile"><span class="l">' + (it.typeK === 'buynow' ? 'Asking price' : 'Current bid') + (it.kind === 'lot' || it.lot ? ' (14 Dec)' : '') + '</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(altl) + (it.doubt && it.altNote ? ' · ' + esc(it.altNote) : '') + '</span></div>' +
     '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(it.close && it.kind === 'site' && !it.lot ? A.fmtClose(it.close) + ' Bangkok' : it.closeText || '') + '</span></div></div>';
-  h += '<div class="kv"><div class="tile"><span class="l">Max bid (' + H.pct + '% of last sold)</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : 'None') + '</span><span class="x">' + (it.maxBid != null && it.bid != null ? (it.bid > it.maxBid ? 'Bid is already over' : money(it.maxBid - it.bid) + ' room left') : 'No Alt sale to base it on') + '</span></div><div class="tile"><span class="l">Alt sales on file</span><span class="n">' + (it.nSales != null ? it.nSales : 'Not counted') + '</span><span class="x">' + esc(it.altNote || '') + '</span></div></div>';
+  h += '<div class="kv"><div class="tile"><span class="l">Max bid (' + H.pct + '% of last sold)</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : '—') + '</span><span class="x">' + (it.maxBid != null && it.bid != null ? (it.bid > it.maxBid ? 'Bid is already over' : money(it.maxBid - it.bid) + ' room left') : 'No Alt sale to base it on') + '</span></div><div class="tile"><span class="l">Alt sales on file</span><span class="n">' + (it.nSales != null ? it.nSales : 'Not counted') + '</span><span class="x">' + esc(it.altNote || '') + '</span></div></div>';
   if (it.note) h += '<div class="blk"><p style="font-size:13px">' + esc(it.note) + '</p></div>';
   if (it.hist) h += '<div class="blk hist" id="dhist"><h3>Sold history</h3>' + it.hist + '</div>';
   $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
@@ -760,7 +762,7 @@ function fxPanel(){
   h += '<details class="fxg" data-g="more"' + (H.fxOpen.more ? ' open' : '') + '><summary>More filters</summary>' + moreFilters() + '</details>';
   return h;
 }
-function clearAll(){ H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.marks = 'all'; FXK.forEach(function(k){ H.fx[k] = []; }); H.chips = {w200:1}; H.tagFloor = false; H.limit = 40; H.page = 0; }
+function clearAll(){ H.lane = H.eraF = H.venue = H.typeF = H.gradeF = 'ALL'; H.minScore = 0; H.minAlt = 0; H.onlyPhoto = false; H.marks = 'all'; FXK.forEach(function(k){ H.fx[k] = []; }); H.chips = {}; H.tagFloor = false; H.limit = 40; H.page = 0; }
 function refresh(focusSel){
   H.limit = 40; H.page = 0; save(); A.render();
   if ($('#fs').open) openFilters();
