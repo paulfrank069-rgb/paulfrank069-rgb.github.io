@@ -245,6 +245,7 @@ function bindGrade(it, media){
   if (score !== undefined || isCx(it) || verdict === 'PASS' || verdict === 'HOLD') {
     if (score !== undefined) it.score = gradeNum(score);
     else it.score = gradeNum(it.score);
+    if (it.score != null && (it.score < 0 || it.score > 1000)) it.score = null;
     it.g = Object.assign({}, sg, {score:it.score, verdict:verdict});
     it.scoreKind = 'g16';
     if (it.score == null) it.g.band = '';
@@ -620,10 +621,13 @@ function subsHtml(it){
     ['Surface',points('surface',surfaceTotal)]
   ];
   if (gradeNum(deductions.uncertainty) != null) costs.push(['Visibility reserve',points('uncertainty')]);
-  if (gradeNum(deductions.cap_adjustment)) costs.push(['Score cap adjustment',points('cap_adjustment')]);
+  var panel = it.consensus && it.consensus.policy;
+  var panelScored = graded && (p.locked_representative || (panel && panel.mode === 'frozen_panel'));
+  if (!panelScored && gradeNum(deductions.cap_adjustment)) costs.push(['Score cap adjustment',points('cap_adjustment')]);
   if (gradeNum(deductions.rounding_adjustment)) costs.push(['Rounding adjustment',points('rounding_adjustment'),true]);
   var h = '<div class="grade-paper"><h3>' + (isCx(it) ? 'Conservative score' : 'Recorded score') + ' · ' + esc(gradeLabel(it)) + '</h3>';
   h += gradeExtras(it);
+  if (panelScored) h += line('The lowest uncapped score from three graders sets the panel score. The deductions below describe the representative review.', 'proof-small');
   if (typeof g.how === 'string') h += line(g.how,'proof-small');
   if (graded) h += '<dl>' + costs.map(function(row){
     var display = row[2] ? (row[1] > 0 ? '−' : '+') + Math.abs(row[1]) + ' pts' : pts(row[1]);
@@ -634,7 +638,8 @@ function subsHtml(it){
   if (c && Array.isArray(c.ballots) && c.ballots.length) {
     h += '<h3>Grader consensus · ' + esc(c.verdict || '') + '</h3><dl>';
     c.ballots.forEach(function(b){
-      h += '<dt class="grader-ballot">Grader ' + esc(String(b.reader)) + '</dt><dd>' + esc(String(b.verdict)) + ' · ' + esc(gradeNum(b.score) == null ? 'Unscored' : String(b.score)) + '</dd>';
+      var vote = graded ? gradeNum(panelScored && b.uncapped_score !== undefined ? b.uncapped_score : b.score) : null;
+      h += '<dt class="grader-ballot">Grader ' + esc(String(b.reader)) + '</dt><dd>' + esc(String(b.verdict)) + ' · ' + esc(vote == null ? 'Unscored' : String(vote)) + '</dd>';
     });
     h += '</dl>';
     if (c.rule === 'UNANIMOUS_PASS_DROP_VETO') h += line('A pass requires all three votes. Any DROP rules out the card.','proof-small');
