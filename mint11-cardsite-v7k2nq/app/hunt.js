@@ -203,7 +203,7 @@ function flags(it){
   
   if (it.blindLower) f.push(['Blind check lower', 'r']);
   if (it.spread != null && it.spread >= H.spreadFlag) f.push(['Reads ' + Math.round(it.spread) + ' apart', 'w']);
-  if (!it.alt) f.push(['No Alt sale', 'r']);
+  if (!it.alt) f.push([it.proof && it.proof.surface_v18 ? 'Alt sale not checked' : 'No Alt sale', 'r']);
   else if (it.doubt) f.push(['Alt match in doubt', 'w']);
   if (it.photoW && it.photoW < 1100 && it.imgs.length) f.push(['Small photo', 'w']);
   return f;
@@ -277,15 +277,18 @@ function gradeExtras(it){
   var lane = it.upgrade_lane, c = it.consensus;
   var labels = {'8_to_8.5plus':'8 → 8.5+', '8.5_to_9plus':'8.5 → 9+', '9_to_9.5plus':'9 → 9.5+ / CGC 10'};
   var out = [];
+  var check = it.proof && it.proof.surface_v18;
+  if (check && it.proof.reason_code === 'PREMIUM_WEAR') labels['9_to_9.5plus'] = '9 → CGC 10 Gem Mint';
   if (typeof lane === 'string' && lane.trim()) out.push('Upgrade ' + (labels[lane] || lane.replace(/_/g, ' ')));
   if (typeof it.target_grade === 'string' && it.target_grade.trim()) out.push('Target ' + it.target_grade + (it.proof && it.proof.cutoff ? ' (>' + it.proof.cutoff + ')' : ''));
   if (c && Array.isArray(c.ballots) && c.ballots.length) {
     var pass = c.ballots.filter(function(v){ return v.verdict === 'PASS'; }).length;
-    out.push(pass + '/' + c.ballots.length + ' PASS');
+    out.push(check && it.proof.reason_code === 'PREMIUM_WEAR' ? 'HOLD · Premium wear' : pass + '/' + c.ballots.length + ' PASS');
     c = null;
   }
   if (c && typeof c === 'object') c = c.verdict || c.status || c.summary || c.decision;
   if ((typeof c === 'string' && c.trim()) || typeof c === 'number') out.push('Consensus ' + c);
+  if (check && check.caution) out.push(check.caution);
   return out.length ? '<div class="proof-extra">' + out.map(esc).join(' · ') + '</div>' : '';
 }
 function ebtns(it){
@@ -668,6 +671,14 @@ function subsHtml(it){
     if (zones.length) cap += '<span class="proof-small proof-zones">' + esc(zones.join(' · ')) + '</span>';
     return picture(i === 0 ? gi.sf : gi.sb,side[1] + ' surface',cap);
   }).join('') + '</div>';
+  var v18 = p.surface_v18;
+  if (v18) {
+    h += '<h3>Claude Code v18 surface check</h3>';
+    h += '<div class="proof-grid proof-wide v18">' + ['front','back'].map(function(side){
+      return picture(v18[side] ? '../' + v18[side] : '', side === 'front' ? 'Front · v18' : 'Back · v18', '');
+    }).join('') + '</div>';
+    if (Array.isArray(v18.notes)) v18.notes.forEach(function(text){ h += line(text); });
+  }
   if (Array.isArray(p.partial_sites) && p.partial_sites.length) h += line('Limited visibility · ' + p.partial_sites.join(', '));
   var notes = p.deep_second_pass_notes;
   if (typeof notes === 'string') notes = [notes];
@@ -698,7 +709,7 @@ function openItem(id, push){
   if (it.kind === 'site' && !it.lot && it.altLine) altl = it.altLine;
   h += '<div class="kv"><div class="tile"><span class="l">' + (it.typeK === 'buynow' ? 'Asking price' : 'Current bid') + (it.kind === 'lot' || it.lot ? ' (14 Dec)' : '') + '</span><span class="n">' + (it.bid != null ? money(it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(altl) + (it.doubt && it.altNote ? ' · ' + esc(it.altNote) : '') + '</span></div>' +
     '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(it.close && it.kind === 'site' && !it.lot ? A.fmtClose(it.close) + ' Bangkok' : it.closeText || '') + '</span></div></div>';
-  h += '<div class="kv"><div class="tile"><span class="l">Max bid (' + H.pct + '% of last sold)</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : '—') + '</span><span class="x">' + (it.maxBid != null && it.bid != null ? (it.bid > it.maxBid ? 'Bid is already over' : money(it.maxBid - it.bid) + ' room left') : 'No Alt sale to base it on') + '</span></div><div class="tile"><span class="l">Alt sales on file</span><span class="n">' + (it.nSales != null ? it.nSales : 'Not counted') + '</span><span class="x">' + esc(it.altNote || '') + '</span></div></div>';
+  h += '<div class="kv"><div class="tile"><span class="l">Max bid (' + H.pct + '% of last sold)</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? money(it.maxBid) : '—') + '</span><span class="x">' + (it.maxBid != null && it.bid != null ? (it.bid > it.maxBid ? 'Bid is already over' : money(it.maxBid - it.bid) + ' room left') : it.proof && it.proof.surface_v18 ? 'Alt sale not checked' : 'No Alt sale to base it on') + '</span></div><div class="tile"><span class="l">Alt sales on file</span><span class="n">' + (it.nSales != null ? it.nSales : 'Not counted') + '</span><span class="x">' + esc(it.altNote || '') + '</span></div></div>';
   if (it.note) h += '<div class="blk"><p style="font-size:13px">' + esc(it.note) + '</p></div>';
   if (it.hist) h += '<div class="blk hist" id="dhist"><h3>Sold history</h3>' + it.hist + '</div>';
   $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
