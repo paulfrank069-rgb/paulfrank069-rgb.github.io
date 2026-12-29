@@ -137,7 +137,7 @@ function recalc(){ H.items.forEach(function(it){ it.maxBid = it.alt ? it.alt * H
 var SORTS = [['score','Score, highest first'],['close','Ending soonest'],['value','Best value (Alt sold minus bid)'],['bidlo','Price, low to high'],['bidhi','Price, high to low'],['room','Most room under max bid'],['alt','Alt last sold, high first'],['newest','Newest found']];
 var FX = {
   venue:{lab:'Venue', val:function(it){ return it.site || 'Other'; }},
-  band:{lab:'TAG band', val:function(it){ if (it.kind === 'tag') return String(it.tagGrade); if (isCx(it)) { if (it.score == null) return 'ns'; var cb = cxBand(it.g.band); if (cb) return cb; } var s = bsc(it); if (s == null) return 'ng'; return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : 'lt8'; },
+  band:{lab:'TAG band', val:function(it){ if (it.provisional) return 'ns'; if (it.kind === 'tag') return String(it.tagGrade); if (isCx(it)) { if (it.score == null) return 'ns'; var cb = cxBand(it.g.band); if (cb) return cb; } var s = bsc(it); if (s == null) return 'ng'; return s >= 950 ? '10' : s >= 900 ? '9' : s >= 850 ? '8.5' : s >= 800 ? '8' : 'lt8'; },
     order:['10','9.5','9','8.5','8','lt8','ns','ng'], name:function(v){ return v === 'ns' ? 'Unscored' : v === 'ng' ? 'Not graded yet' : v === 'lt8' ? 'Below TAG 8' : 'TAG ' + v; }},
   grader:{lab:'Grader', val:function(it){ var m = /^(PSA|CGC|TAG|BGS)/i.exec(it.grade || '') || /\b(PSA|CGC|TAG|BGS)\b/i.exec(it.title || ''); return m ? m[1].toUpperCase() : 'Other'; }, order:['PSA','CGC','TAG','BGS','Other']},
   era:{lab:'Era', val:function(it){ return it.eraK || 'unknown'; }, order:['vintage','modern','unknown'], name:function(v){ return v === 'unknown' ? 'Not known' : v.charAt(0).toUpperCase() + v.slice(1); }},
@@ -254,6 +254,15 @@ function bindGrade(it, media){
     }
     it.method = (it.score == null ? 'Unscored' : 'Conservative score') + (sg.date ? ' · ' + sg.date : '');
   }
+  it.provisional = false;
+  var partial = gradeNum(p.provisional_score);
+  if (verdict === 'HOLD' && it.score == null && p.score_label === 'provisional (partial view)' &&
+      partial != null && partial >= 0 && partial <= 1000) {
+    it.provisional = true;
+    it.score = partial;
+    it.g = Object.assign({}, it.g, {score:partial, band:''});
+    it.method = 'provisional (partial view)' + (sg.date ? ' · ' + sg.date : '');
+  }
   it.proof = p;
   it.upgrade_lane = proofValue(sources, 'upgrade_lane');
   it.target_grade = proofValue(sources, 'target_grade');
@@ -264,6 +273,7 @@ function hasProof(it){
 }
 function gradeLabel(it){
   if (it.kind === 'tag') return it.grade;
+  if (it.provisional) return it.score.toFixed(1) + ' · provisional (partial view) · HOLD';
   var g = it.g || {}, label = it.score == null ? (hasProof(it) ? 'Unscored' : 'Not graded yet') : String(it.score);
   var band = cxBand(g.band) || tagBand(bsc(it));
   if (it.score != null && band) label += ' · TAG ' + (band === 'lt8' ? '<8' : band);
@@ -339,7 +349,7 @@ function face(it){
     var typ = it.typeK === 'buynow' ? 'Buy it now' : 'Auction';
     return '<article class="erow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="eph">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
-      '<div class="esub"><span class="mbadge' + (hasProof(it) ? ' proof-badge' : '') + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + gradeExtras(it) + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<div class="esub"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + gradeExtras(it) + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="eprice"><b>' + bidTxt + '</b><span>' + (it.typeK === 'buynow' ? 'asking price, ' : 'current bid, ') + asof + '</span></div>' +
       (panel || '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>') +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
@@ -349,7 +359,7 @@ function face(it){
   if (H.layout === 'oldlist') {
     return '<article class="lrow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mth">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="mmid"><span class="mnm">' + esc(name) + '</span>' +
-      '<span class="mln"><span class="mbadge' + (hasProof(it) ? ' proof-badge' : '') + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span class="msub">' + (l ? esc(l.t) : '') + (it.site ? ' · ' + esc(it.site) : '') + '</span></span>' +
+      '<span class="mln"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + '<span class="msub">' + (l ? esc(l.t) : '') + (it.site ? ' · ' + esc(it.site) : '') + '</span></span>' +
       (panel ? panel + '<span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span>' :
         '<span class="malt">' + soldLabel + ' <b>' + altTxt + '</b> · <span class="mmax' + (over ? ' loss' : '') + '">Max <b>' + maxTxt + '</b></span></span>') +
       (fl ? '<span class="hfl">' + fl + '</span>' : '') + links + '</div>' +
@@ -358,7 +368,7 @@ function face(it){
   return '<article class="mc' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mph">' + photoHtml(it) +
     (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
     '<div class="mnm">' + esc(name) + '</div>' +
-    '<div class="mln"><span class="mbadge' + (hasProof(it) ? ' proof-badge' : '') + (it.score >= 920 || it.tagGrade >= 9 ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + gradeExtras(it) +
+    '<div class="mln"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + gradeExtras(it) +
     '<div class="mnums"><div><span class="mcap">' + (it.typeK === 'buynow' ? 'ASKING PRICE' : 'CURRENT BID') + '</span><b>' + bidTxt + '</b></div>' +
       (panel ? '' : '<div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div>') + '</div>' + panel +
     '<span class="msug' + (panel ? ' tag-suggestion' : '') + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
@@ -437,7 +447,7 @@ function renderShort(){
   h += '<div class="sumline"><span class="sumtx">' + kept.length + (kept.length === 1 ? ' card · ' : ' cards · ') + sortSel() + '</span></div>';
   h += '<div class="cmpwrap"><table class="cmp"><thead><tr><th>Card</th><th>Score</th><th>Spread</th><th>Bid</th><th>Max</th><th>Alt last</th><th>Closes</th><th></th></tr></thead><tbody>' + sorted(kept).map(function(it){
     var l = A.left(it.close);
-    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.score != null ? sc(it.score) : hasProof(it) ? 'Unscored' : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : it.kind === 'tag' ? 'none' : '—') + '</td>' + (it.kind === 'tag' ? '<td class="psa-cell">' + psaSalesHtml(it) : '<td data-l="Alt last">' + (it.alt ? amount(it, it.alt) : 'none')) + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
+    return '<tr data-open="' + esc(it.id) + '"><td class="c1"><div class="cimg">' + photoHtml(it) + '</div><span>' + esc(it.title) + '</span></td><td data-l="Score"><b>' + (it.kind === 'tag' ? esc(it.grade) : it.provisional ? esc(it.score.toFixed(1) + ' · provisional (partial view)') : it.score != null ? sc(it.score) : hasProof(it) ? 'Unscored' : 'n/s') + '</b></td><td data-l="Spread">' + (it.spread != null ? Math.round(it.spread) : 'n/a') + '</td><td data-l="Bid">' + (it.bid != null ? amount(it, it.bid) : 'n/a') + '</td><td data-l="Max bid" class="' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : it.kind === 'tag' ? 'none' : '—') + '</td>' + (it.kind === 'tag' ? '<td class="psa-cell">' + psaSalesHtml(it) : '<td data-l="Alt last">' + (it.alt ? amount(it, it.alt) : 'none')) + '</td><td data-l="Closes">' + (l ? esc(l.t) : '') + '</td><td class="x"><button type="button" class="sbtn" data-keep="' + esc(it.id) + '" aria-label="Remove">✕</button></td></tr>';
   }).join('') + '</tbody></table></div>';
   $('#main').innerHTML = h;
 }
@@ -628,11 +638,13 @@ function subsHtml(it){
   var panelScored = graded && (p.locked_representative || (panel && panel.mode === 'frozen_panel'));
   if (!panelScored && gradeNum(deductions.cap_adjustment)) costs.push(['Score cap adjustment',points('cap_adjustment')]);
   if (gradeNum(deductions.rounding_adjustment)) costs.push(['Rounding adjustment',points('rounding_adjustment'),true]);
-  var h = '<div class="grade-paper"><h3>' + (isCx(it) ? 'Conservative score' : 'Recorded score') + ' · ' + esc(gradeLabel(it)) + '</h3>';
+  var h = '<div class="grade-paper"><h3>' + (it.provisional ? 'Codex 1 visible-only score' : isCx(it) ? 'Conservative score' : 'Recorded score') + ' · ' + esc(gradeLabel(it)) + '</h3>';
   h += gradeExtras(it);
-  if (panelScored) h += line('The lowest uncapped score from three graders sets the panel score. The deductions below describe the representative review.', 'proof-small');
+  if (it.provisional) h += line('Provisional (partial view): the visible-only score from the representative Codex 1 review. Some areas could not be checked, so there is no full score and the card remains on HOLD.', 'proof-small');
+  else if (panelScored) h += line('The lowest uncapped score from three graders sets the panel score. The deductions below describe the representative review.', 'proof-small');
   if (typeof g.how === 'string') h += line(g.how,'proof-small');
-  if (graded) h += '<dl>' + costs.map(function(row){
+  if (it.provisional) h += '';
+  else if (graded) h += '<dl>' + costs.map(function(row){
     var display = row[2] ? (row[1] > 0 ? '−' : '+') + Math.abs(row[1]) + ' pts' : pts(row[1]);
     return '<dt>' + row[0] + '</dt><dd>' + display + '</dd>';
   }).join('') + '</dl>';
@@ -642,7 +654,7 @@ function subsHtml(it){
     h += '<h3>Grader consensus · ' + esc(c.verdict || '') + '</h3><dl>';
     c.ballots.forEach(function(b){
       var vote = graded ? gradeNum(panelScored && b.uncapped_score !== undefined ? b.uncapped_score : b.score) : null;
-      h += '<dt class="grader-ballot">Grader ' + esc(String(b.reader)) + '</dt><dd>' + esc(String(b.verdict)) + ' · ' + esc(vote == null ? 'Unscored' : String(vote)) + '</dd>';
+      h += '<dt class="grader-ballot">Grader ' + esc(String(b.reader)) + '</dt><dd>' + esc(String(b.verdict)) + ' · ' + esc(it.provisional ? (gradeNum(b.visible_score) == null ? 'Unscored' : gradeNum(b.visible_score).toFixed(1) + ' · provisional (partial view)') : vote == null ? 'Unscored' : String(vote)) + '</dd>';
     });
     h += '</dl>';
     if (c.rule === 'UNANIMOUS_PASS_DROP_VETO') h += line('A pass requires all three votes. Any DROP rules out the card.','proof-small');
@@ -697,7 +709,7 @@ function openItem(id, push){
   if (it.review && it.review.length) h += '<div class="blk rvb"><p><b>' + esc(it.rvhead || 'Review') + '</b></p>' + it.review.map(function(r){ return '<p class="' + r.cls + '">' + (r.cls === 'ok' ? '☑ ' : '☐ ') + '<b>' + esc(r.head.replace(/^[☑☐]\s*/, '')) + '</b> ' + esc(r.rest) + '</p>'; }).join('') + '</div>';
   h += '<div class="d-tags"><span class="tag">' + esc(it.site) + '</span><span class="tag">' + (it.type === 'auction' ? 'Auction' : 'Buy Now') + '</span>' + (it.era ? '<span class="tag">' + esc(it.era) + '</span>' : '') + (it.lot ? '<span class="tag">Lot ' + esc(it.lot) + '</span>' : '') + '<span class="tag">' + (it.section === 'main' ? 'Main list' : it.section === 'review' ? 'In review' : 'Weekly #257') + '</span></div>';
   h += '<h2 class="d-h">' + esc(it.title) + '</h2>';
-  h += '<div class="dscore"><span class="k">' + (isCx(it) ? 'Conservative score' : 'Our grade') + '</span> <b>' + esc(gradeLabel(it)) + '</b></div>';
+  h += '<div class="dscore"><span class="k">' + (it.provisional ? 'Codex 1 visible-only score' : isCx(it) ? 'Conservative score' : 'Our grade') + '</span> <b>' + esc(gradeLabel(it)) + '</b></div>';
   h += gradeExtras(it);
   if (hasProof(it)) {
     h += '<details class="how"><summary>How we graded <span>▸</span></summary><div>' + gradeDecision(it) + subsHtml(it) + '</div></details>';
