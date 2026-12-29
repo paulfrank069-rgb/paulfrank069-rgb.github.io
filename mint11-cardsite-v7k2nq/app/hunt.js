@@ -537,6 +537,7 @@ function spotMap(it){
     '#dsheet .grade-paper .proof-picture{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--bg2);text-align:center;color:var(--ink2);font-size:13px}',
     '#dsheet .grade-paper .proof-wide .proof-picture{aspect-ratio:4/5}',
     '#dsheet .grade-paper img{display:block;width:100%;height:100%;object-fit:contain}',
+    '#dsheet .grade-paper .cc-check .proof-picture{aspect-ratio:auto}#dsheet .grade-paper .cc-check img{height:auto}',
     '#dsheet .grade-paper .proof-small{color:var(--ink2);font-size:12.5px}',
     '#dsheet .grade-paper .proof-points{font-weight:650;color:var(--pri-ink)}',
     '#dsheet .grade-paper .proof-zones{margin-top:8px;line-height:1.7}',
@@ -690,6 +691,13 @@ function subsHtml(it){
       return picture(v18[side] ? '../' + v18[side] : '', side === 'front' ? 'Front · v18' : 'Back · v18', '');
     }).join('') + '</div>';
     if (Array.isArray(v18.notes)) v18.notes.forEach(function(text){ h += line(text); });
+  }
+  var cc = p.cc_corner_edge || (g.proof && g.proof.cc_corner_edge);
+  if (cc && /^images\/howimg\/[a-f0-9]{8}\/cc_corner_edge\.webp$/.test(cc.overlay)) {
+    h += '<section class="cc-check"><h3>CC Corner/Edge Check</h3>';
+    h += picture('../' + cc.overlay, 'Corner and edge details', ' &middot; Open full image');
+    if (Array.isArray(cc.notes)) cc.notes.forEach(function(text){ h += line(text); });
+    h += '</section>';
   }
   if (Array.isArray(p.partial_sites) && p.partial_sites.length) h += line('Limited visibility · ' + p.partial_sites.join(', '));
   var notes = p.deep_second_pass_notes;
