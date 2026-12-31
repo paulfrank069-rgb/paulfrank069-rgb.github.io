@@ -684,6 +684,10 @@ function subsHtml(it){
     if (zones.length) cap += '<span class="proof-small proof-zones">' + esc(zones.join(' · ')) + '</span>';
     return picture(i === 0 ? gi.sf : gi.sb,side[1] + ' surface',cap);
   }).join('') + '</div>';
+  if (p.codex_overlays) {
+    h += '<h3>Codex 1 corner/edge overlay</h3>';
+    h += '<div class="proof-grid proof-wide">' + picture('../' + p.codex_overlays.front, 'Codex 1 front overlay', '') + picture('../' + p.codex_overlays.back, 'Codex 1 back overlay', '') + '</div>';
+  }
   var v18 = p.surface_v18;
   if (v18) {
     h += '<h3>Claude Code v18 surface check</h3>';
@@ -692,6 +696,7 @@ function subsHtml(it){
     }).join('') + '</div>';
     if (Array.isArray(v18.notes)) v18.notes.forEach(function(text){ h += line(text); });
   }
+  if (p.surface_v18 && p.surface_v18.visual_back_mark) { h += '<h3>Claude Code visual surface check (advisory)</h3><div class="proof-grid proof-wide">' + picture('../' + p.surface_v18.visual_back_mark, 'Claude Code back surface mark', '') + '</div>'; }
   var cc = p.cc_corner_edge || (g.proof && g.proof.cc_corner_edge);
   if (cc && /^images\/howimg\/[a-f0-9]{8}\/cc_corner_edge\.webp$/.test(cc.overlay)) {
     h += '<section class="cc-check"><h3>CC Corner/Edge Check</h3>';

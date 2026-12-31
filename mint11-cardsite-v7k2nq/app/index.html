@@ -613,7 +613,7 @@ function parsePipe(pl){
     var sec = r.closest('section.sec');
     return {stage:r.getAttribute('data-stage'), ended:r.getAttribute('data-ended') === '1', sec:sec ? sec.id : '', img:img ? abs(img.getAttribute('src')) : '',
       title:txt(t), href:t ? abs(t.getAttribute('href')) : '', ext:t ? /^https?:/.test(t.getAttribute('href') || '') : false,
-      chips:$$('.meta .chip', r).map(txt), why:w ? w.innerHTML : '', cl:txt($('.cl', r)).replace(/^Closes\s*/, ''),
+      venue:txt($('.meta', r)).split(' · ')[0].trim(), chips:$$('.meta .chip', r).map(txt), why:w ? w.innerHTML : '', cl:txt($('.cl', r)).replace(/^Closes\s*/, ''),
       prK:txt($('.pr .k', r)), pr:txt($('.pr', r)).replace(txt($('.pr .k', r)), '').trim(), q:(r.getAttribute('data-q') || '').toLowerCase()};
   });
   var total = txt($('.pstat.total .n', pl));
@@ -862,8 +862,10 @@ function renderPipeline(){
   var D = S.data, h = '';
   if (S.offline) h += '<div class="offline">You are offline. This is the pipeline from the last time the app loaded.</div>';
   h += '<div class="stages">' + D.stages.map(function(s){ return '<button class="stage" type="button" data-stage="' + esc(s.f) + '" aria-pressed="' + (s.f === S.stage) + '"><span class="n">' + esc(s.n) + '</span><span class="l">' + esc(s.l) + '</span></button>'; }).join('') + '</div>';
+  h += '<div class="fg" aria-label="Venue" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0"><span>Venue</span>' + [['ALL','All'],['Alt','Alt'],['Fanatics','Fanatics'],['eBay','eBay']].map(function(v){ var on=(S.pipeVenue||'ALL')===v[0]; return '<button class="pill" type="button" data-pipe-venue="'+v[0]+'" aria-pressed="'+on+'">'+v[1]+'</button>'; }).join('') + '</div>';
   var ws = S.q.toLowerCase().split(/\s+/).filter(Boolean);
   var rows = D.rows.filter(function(r){
+    if ((S.pipeVenue||'ALL') !== 'ALL' && r.venue !== S.pipeVenue) return false;
     if (!ws.length && r.stage !== S.stage) return false;
     for (var i = 0; i < ws.length; i++) if (r.q.indexOf(ws[i]) < 0) return false;
     return true;
@@ -877,6 +879,7 @@ function renderPipeline(){
   }).join('') + '</div>' : '<div class="empty">No cards here.</div>';
   if (rows.length > S.limit) h += '<button class="more" type="button" id="more">Show ' + Math.min(60, rows.length - S.limit) + ' more of ' + (rows.length - S.limit) + '</button>';
   $('#main').innerHTML = h;
+  $$('#main [data-pipe-venue]').forEach(function(b){ b.addEventListener('click', function(){ S.pipeVenue=b.getAttribute('data-pipe-venue'); renderPipeline(); }); });
 }
 
 /* ---------- card detail ---------- */
