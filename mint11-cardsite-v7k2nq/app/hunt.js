@@ -41,6 +41,28 @@ function sameAltDay(stamp, iso){
   var m = /^([A-Za-z]{3}) (\d{1,2}), (\d{4})$/.exec(stamp);
   return !!m && m[3] === iso.slice(0,4) && m[1] === MON[+iso.slice(5,7) - 1] && +m[2] === +iso.slice(8);
 }
+function saleAverageInfo(comps){
+  var prices = (comps || []).map(function(c){ return c.p; });
+  var excluded = {};
+  var used = prices.length;
+  if (prices.length === 3) {
+    var med = prices.slice().sort(function(a, b){ return a - b; })[1];
+    prices.forEach(function(p, i){
+      if (p > 2 * med || p < 0.5 * med) excluded[i] = true;
+    });
+    var kept = prices.filter(function(p, i){ return !excluded[i]; });
+    if (!kept.length) excluded = {};
+    else used = kept.length;
+  }
+  var label = used >= 3 ? '3-sale avg' : used === 2 ? '2-sale avg' : used === 1 ? '1 sale' : '';
+  if (Object.keys(excluded).length) label += ' · outlier excluded';
+  var stale = false;
+  if (comps && comps.length && /^\d{4}-\d\d-\d\d$/.test(comps[0].d || '')) {
+    var latest = Date.parse(comps[0].d + 'T00:00:00Z');
+    stale = Number.isFinite(latest) && (Date.now() - latest) > 90 * 86400000;
+  }
+  return {label: label, excluded: excluded, stale: stale, used: used};
+}
 function gempireItem(g, asof){
   var grade = Number(g.grade);
   if (![10, 9.5, 9, 8.5, 8].includes(grade)) return null;
@@ -50,9 +72,11 @@ function gempireItem(g, asof){
     prices[level] = !g.doubt && g.psa_sales ? validAltSale(g.psa_sales[level], level) : null;
   });
   var basis = prices[psa], sales = Array.isArray(g.comps) ? g.comps : [];
-  var recent = sales[0];
-  if (!basis || Number(g.psa_grade) !== psa || g.psa_sold !== basis.p ||
-      (sales.length && (!recent || recent.p !== basis.p || !sameAltDay(recent.d, basis.d)))) {
+  sales = sales.filter(function(c){
+    return c && Number.isFinite(c.p) && c.p > 0 && /^\d{4}-\d\d-\d\d$/.test(c.d || '');
+  }).slice(0, 3);
+  // psa_sold is the average of the last verified basis sales, so it need not equal comps[0].p.
+  if (!basis || Number(g.psa_grade) !== psa || g.psa_sold !== basis.p || !sales.length) {
     prices[psa] = basis = null;
     sales = [];
   }
@@ -66,7 +90,7 @@ function gempireItem(g, asof){
     era:eraOf(g.title.replace(/^TAG ?[\d.]+ ?-? ?/i, '')), grade:'TAG ' + grade, tagGrade:grade,
     lane:'', seen:Number.isFinite(+seen) ? seen : null, score:null, reads:[], blind:null, scoreKind:'tag',
     alt:basis ? basis.p : null, altBasis:'PSA ' + psa, psaBasis:psa, psaSales:prices, comps:sales,
-    nSales:sales.length, thin:sales.length < 3, tagDoubt:g.doubt,
+    nSales:sales.length, thin:sales.length < 3, tagDoubt:g.doubt, avgInfo:basis ? saleAverageInfo(sales) : null,
     bid:g.bid, bids:g.bids, bidAsOf:asof, close:new Date(g.end),
     imgs:preview ? [{src:preview, full:full, alt:g.title, crop:false}] : [],
     link:{href:g.url, text:'Open on ' + site}, lot:'',
@@ -197,6 +221,7 @@ function flags(it){
 
       if (it.alt < 200) f.push(['Under $200 floor', 'w']);
       if (it.thin) f.push(['Thin: ' + it.nSales + ' sale' + (it.nSales === 1 ? '' : 's'), 'w']);
+      if (it.avgInfo && it.avgInfo.stale) f.push(['Stale comps', 'w']);
     }
     return f;
   }
@@ -320,6 +345,7 @@ function psaSalesHtml(it){
   var entries = PSA_LEVELS.map(function(level){
     var sale = it.psaSales[level], basis = level === it.psaBasis;
     var label = 'PSA ' + level + (basis ? ' <span class="psa-star" aria-label="Suggested max basis">★</span>' : '');
+    if (basis && sale && it.avgInfo && it.avgInfo.label) label += ' <span class="psa-avg">' + esc(it.avgInfo.label) + '</span>';
     var value = '<span class="psa-missing">No Alt sale</span>';
     if (sale) {
       var date = sale.d.split('-'), stamp = +date[2] + ' ' + MON[+date[1] - 1] + ' ' + date[0];
@@ -328,7 +354,7 @@ function psaSalesHtml(it){
     return '<div class="psa-row' + (basis ? ' psa-basis' : '') + '" data-psa="' + level + '">' +
       '<span class="psa-level">' + label + '</span>' + value + '</div>';
   });
-  return '<div class="psa-sales"><div class="psa-head">Alt last sold</div>' + entries.join('') + '</div>';
+  return '<div class="psa-sales"><div class="psa-head">Alt sold</div>' + entries.join('') + '</div>';
 }
 function face(it){
   var l = A.left(it.close), ks = KS[it.id], on = ks === 'keep';
@@ -484,7 +510,7 @@ document.addEventListener('click', function(e){ var b = e.target.closest && e.ta
     '.psa-row{display:grid;grid-template-columns:auto 1fr 6em;align-items:baseline;gap:0 4px;padding:3px 5px;border-radius:5px;white-space:nowrap}' +
     '.psa-row time,.psa-amount,.psa-missing{text-align:right}.psa-amount{min-width:0;white-space:normal;overflow-wrap:anywhere}' +
     '.psa-row time{font-size:.93em}.psa-amount{color:var(--ink)}.psa-missing{grid-column:2/-1}' +
-    '.psa-basis{background:var(--soft);color:var(--pri-ink);font-weight:650}.psa-basis .psa-amount,.psa-star{color:var(--pri)}' +
+    '.psa-basis{background:var(--soft);color:var(--pri-ink);font-weight:650}.psa-basis .psa-amount,.psa-star{color:var(--pri)}.psa-avg{display:block;font-size:.86em;font-weight:650;white-space:normal;line-height:1.2}' +
     '.cmp td.psa-cell{min-width:222px}.hgrid.l3 .msug.tag-suggestion{display:block}' +
     '@media(max-width:700px){.cmp td.psa-cell{min-width:0;grid-column:1/-1}}' +
     '@media(min-width:1000px){.ebd .psa-sales{font-size:14px}}' +
@@ -761,10 +787,12 @@ function openTag(it, push){
   h += '<div class="kv"><div class="tile"><span class="l">Current bid</span><span class="n">' + (it.bid != null ? amount(it, it.bid) : 'Not on file') + (it.bids != null ? ' <small>· ' + esc(it.bids) + ' bid' + (+it.bids === 1 ? '' : 's') + '</small>' : '') + '</span><span class="x">' + esc(snapshot) + '</span></div>' +
     '<div class="tile"><span class="l">Closes</span><span class="n"' + (l && l.c === 'soon' ? ' style="color:var(--loss)"' : '') + '>' + (l ? esc(l.t) : 'See listing') + '</span><span class="x">' + esc(A.fmtClose(it.close)) + ' Bangkok</span></div></div>';
   var basis = it.altBasis;
-  var note = it.alt ? H.pct + '% of the latest verified Alt ' + basis + ' sale on file, before shipping' : 'No verified ' + basis + ' sale on Alt';
+  var avgLabel = it.avgInfo && it.avgInfo.label ? it.avgInfo.label : 'verified Alt sale';
+  var note = it.alt ? H.pct + '% of the ' + avgLabel.replace(' · outlier excluded', '') + (it.avgInfo && it.avgInfo.label.indexOf('outlier') >= 0 ? ' (outlier excluded)' : '') + ' of verified Alt ' + basis + ' sales, before shipping' : 'No verified ' + basis + ' sale on Alt';
+  if (it.alt && it.avgInfo && it.avgInfo.stale) note += ' · latest sale is over 90 days old';
   h += psaSalesHtml(it) + '<div class="kv"><div class="tile sugg" style="grid-column:1/-1"><span class="l">Suggested max bid</span><span class="n ' + (it.maxBid != null && it.bid > it.maxBid ? 'loss' : 'gain') + '">' + (it.maxBid != null ? amount(it, it.maxBid) : 'None') + '</span><span class="x">' + note + '</span></div></div>';
 
-  h += '<div class="blk hist" id="dhist"><h3>Alt ' + basis + ' sales</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · ' + basis + '</p><table class="ctab"><tbody>' + it.comps.map(function(c){ return '<tr><td>' + esc(c.d) + '</td><td><b>' + amount(it, c.p) + '</b></td><td>' + esc(c.type) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No verified Alt ' + basis + ' sale on file for this card.</p>') +
+  h += '<div class="blk hist" id="dhist"><h3>Alt ' + basis + ' sales</h3>' + (it.comps.length ? '<p style="font-size:13px;margin:0 0 6px">Alt card: <b>' + esc(it.comps[0].t) + '</b> · ' + basis + '</p><table class="ctab"><tbody>' + it.comps.map(function(c, i){ var out = it.avgInfo && it.avgInfo.excluded && it.avgInfo.excluded[i]; return '<tr><td>' + esc(c.d) + '</td><td><b>' + amount(it, c.p) + '</b></td><td>' + esc(c.type) + (out ? ' · outlier excluded' : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No verified Alt ' + basis + ' sale on file for this card.</p>') +
     '<p style="font-size:12px;color:var(--mut)">Use the PSA grade one below the TAG grade. Round half grades down.</p></div>';
   $('#dbody').innerHTML = h; $('#dbody').scrollTop = 0;
   $('#dfoot').innerHTML = '<a class="go red" href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + esc(it.link.text) + '</a><button class="sec2 outl" type="button" id="dhb">' + basis + ' sales</button>' +
