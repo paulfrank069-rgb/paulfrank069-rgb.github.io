@@ -527,7 +527,7 @@ function applyGimg(M){
     if (it.kind === 'tag') return;
     var g = cards[it.id] || (it.lot ? cards[it.lot] || cards['lot-' + it.lot] : null); bindGrade(it, g); if (!g) return;
     var sp = {}; Object.keys(g.spots || {}).forEach(function(k){ var s = g.spots[k] || {}; sp[k] = {st:s.verdict || '', src:up(s.src), full:up(s.full || s.src), why:s.why || '', charged:!!s.charged, pts:s.pts}; });
-    it.gimg = {cf:up(g.centering_front), cb:up(g.centering_back), flr:g.front_lr, ftb:g.front_tb, blr:g.back_lr, btb:g.back_tb, cpf:g.cpf, cpb:g.cpb, note:g.note || '', sf:up(g.surface_front), sb:up(g.surface_back), chg:g.charges || [], gscore:g.score, mode:g.mode, fwl:g.fwl, bwst:g.bwst, spots:sp};
+    it.gimg = {cf:up(g.centering_front), cb:up(g.centering_back), flr:g.front_lr, ftb:g.front_tb, blr:g.back_lr, btb:g.back_tb, cpf:g.cpf, cpb:g.cpb, ded:g.deductions || {}, note:g.note || '', sf:up(g.surface_front), sb:up(g.surface_back), chg:g.charges || [], gscore:g.score, mode:g.mode, fwl:g.fwl, bwst:g.bwst, spots:sp};
     if (!it.imgs.length && g.top_front) { it.imgs = [{src:up(g.top_front), full:up(g.top_front), alt:it.title + ' front'}].concat(g.top_back ? [{src:up(g.top_back), full:up(g.top_back), alt:it.title + ' back'}] : []); it.gtop = true; }
   });
 }
@@ -597,7 +597,7 @@ function gradeDecision(it){
 function subsHtml(it){
   var p = it.proof || {}, gi = it.gimg || {}, g = it.g || {};
   var sm = spotMap(it), inspect = p.inspection || {}, charges = gi.chg || [];
-  var deductions = p.deductions || {}, graded = it.score != null;
+  var deductions = p.deductions || gi.ded || g.deductions || {}, graded = it.score != null;
   var sides = [['F','Front'],['B','Back']], corners = ['TL','TR','BL','BR'], edges = ['T','B','L','R'];
   var names = {TL:'top left',TR:'top right',BL:'bottom left',BR:'bottom right',T:'top',B:'bottom',L:'left',R:'right'};
   var sub = {};
