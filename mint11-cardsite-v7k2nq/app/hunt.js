@@ -308,6 +308,125 @@ function gradeLabel(it){
 function gradeAction(it){
   return hasProof(it) ? '<button type="button" class="ebtn proof-go" data-how="' + esc(it.id) + '">How we graded</button>' : '';
 }
+var compactTile = (function(){
+  function e(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function n(v){
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v;
+    if (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim())) return +v;
+    return null;
+  }
+  function short(v, max){
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    v = String(v).trim();
+    return v.length <= (max || 65) && !/[\r\n]/.test(v) ? v : '';
+  }
+  function surface(v){
+    var f = n(v.front_circles), b = n(v.back_circles);
+    var notes = Array.isArray(v.notes) ? v.notes.filter(function(x){ return typeof x === 'string'; }) : [];
+    notes.forEach(function(t){
+      var m = /^\s*(Front|Back)\s*[·:]\s*[^·\n]*·\s*(\d+)\s+(?:(?:numbered|red)\s+)*circles?\b/i.exec(t);
+      if (m) {
+        if (/^front$/i.test(m[1]) && f == null) f = +m[2];
+        if (/^back$/i.test(m[1]) && b == null) b = +m[2];
+      }
+    });
+    var all = notes.concat(typeof v.caution === 'string' ? [v.caution] : []);
+    all.forEach(function(t){
+      var re = /\bv18\s+flags\b[^.!?\n]*/ig, m;
+      while ((m = re.exec(t))) {
+        var s = m[0];
+        var fm = /(?:^|[^\d.])(\d+)\s+(?:(?:numbered|red)\s+)*circles?\s+(?:on\s+)?(?:the\s+)?front\b/i.exec(s);
+        var bm = /(?:^|[^\d.])(\d+)\s+(?:(?:(?:numbered|red)\s+)*circles?\s+)?(?:on\s+)?(?:the\s+)?back\b/i.exec(s);
+        if (f == null && fm) f = +fm[1];
+        if (b == null && bm) b = +bm[1];
+        if (/\bv18\s+flags\s+neither\s+side\b[^.\n]*\b(?:0|no)\s+circles?\b/i.test(s)) {
+          if (f == null) f = 0;
+          if (b == null) b = 0;
+        }
+      }
+    });
+    var st = String(v.status || '').toUpperCase().replace(/[_-]+/g,' ');
+    var ve = String(v.verdict || '').toUpperCase().replace(/[_-]+/g,' ');
+    var key = /^(FLAG|FLAGGED)$/.test(ve) || /^(FLAG|FLAGGED)$/.test(st) ? 'FLAG' : (st || ve);
+    var labels = {FLAG:'Flag', UNCERTAIN:'Uncertain', CAUTION:'Caution', CLEAN:'Clean', 'NO FLAG':'No flag'};
+    var label = labels[key] || 'Checked';
+    var cls = key === 'FLAG' ? 'cts-flag' : key === 'UNCERTAIN' || key === 'CAUTION' ? 'cts-caution' : key === 'CLEAN' || key === 'NO FLAG' ? 'cts-clean' : '';
+    var counts = f != null || b != null ? ' (' + (f == null ? '?' : f) + 'F / ' + (b == null ? '?' : b) + 'B)' : '';
+    return '<span class="' + cls + '"><b>' + e(label) + '</b>' + e(counts) + '</span>';
+  }
+  function render(it){
+    var g = it.g || {}, p = it.proof || {};
+    var sg = g.proof || {};
+    var v = p.surface_v18 || sg.surface_v18;
+    var cc = p.cc_corner_edge || sg.cc_corner_edge;
+    var lane = short(it.upgrade_lane || p.upgrade_lane || sg.upgrade_lane);
+    var targets = {'8_to_8.5plus':'TAG 8.5+', '8.5_to_9plus':'TAG 9+', '9_to_9.5plus':'TAG 9.5+ / CGC 10'};
+    var target = short(it.target_grade || p.target_grade || sg.target_grade).replace(/ Gem Mint$/, '') || targets[lane] || lane.replace(/_/g,' ');
+    var verdict = String(g.verdict || p.verdict || sg.verdict || '').toUpperCase();
+    if (!target && !v && !cc && !/^(PASS|HOLD)$/.test(verdict)) return '';
+    var grade = short(it.grade, 20);
+    if (!grade) {
+      var gm = /\b(PSA|CGC|BGS|TAG)\s*[\d.]+/i.exec(it.title || '');
+      grade = gm ? gm[0] : '';
+    }
+    var dest = target;
+    var cutoff = n(p.cutoff != null ? p.cutoff : sg.cutoff);
+    if (dest && cutoff != null) dest += ' (>' + cutoff + ')';
+    if (dest && grade) dest = grade + ' → ' + dest;
+    var c = it.consensus || p.consensus || sg.consensus, votes = '';
+    if (c && Array.isArray(c.ballots) && c.ballots.length) {
+      votes = c.ballots.filter(function(x){ return x && x.verdict === 'PASS'; }).length + '/' + c.ballots.length + ' PASS';
+    } else if (c && typeof c === 'object' && /^(PASS|HOLD|DROP)$/i.test(String(c.verdict || ''))) {
+      votes = String(c.verdict).toUpperCase();
+    } else if (typeof c === 'string') votes = short(c, 25);
+    var laneHtml = e(dest || grade || 'Not recorded');
+    if (verdict === 'HOLD') {
+      var reasons = {PREMIUM_WEAR:'Premium wear', PREMIUM_MARGIN:'Premium margin', 'PREMIUM_MARGIN+PREMIUM_WEAR':'Premium margin & wear', 'PREMIUM_WEAR+PREMIUM_MARGIN':'Premium margin & wear', UNCHECKABLE:'Limited visibility'};
+      var rc = String(p.reason_code || sg.reason_code || '').toUpperCase();
+      var reason = reasons[rc] || (/^[A-Z_ +]{1,30}$/.test(rc) ? rc.toLowerCase().replace(/_/g,' ').replace(/^\w/,function(x){return x.toUpperCase();}) : '');
+      laneHtml += '<span class="cts-hold">HOLD' + (reason ? ' · ' + e(reason) : '') + '</span>';
+    } else if (votes || verdict) {
+      laneHtml += ' <span class="cts-votes">· ' + e(votes || short(verdict,20)) + '</span>';
+    }
+    var corners = 'Not recorded';
+    if (cc) {
+      var d = n(cc.definite_count), u = n(cc.uncertain_count);
+      if (Array.isArray(cc.marks)) {
+        if (d == null) d = cc.marks.filter(function(m){ return m.kind === 'definite' || (!m.kind && m.style === 'solid'); }).length;
+        if (u == null) u = cc.marks.filter(function(m){ return m.kind === 'uncertain' || (!m.kind && m.style === 'dashed'); }).length;
+      }
+      if (d != null || u != null) corners = '<span class="cts-nw">' + (d == null ? '?' : d) + ' definite</span> · <span class="cts-nw">' + (u == null ? '?' : u) + ' uncertain</span>';
+    }
+    var rows = [['Lane',laneHtml],['Surface (v18)',v ? surface(v) : 'Not checked'],['Corners/Edges',corners]];
+    return '<div class="cts"><table class="cts-table" aria-label="Grading summary; Claude Code checks are advisory"><tbody>' +
+      rows.map(function(r){ return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  var css =
+    '.cts{box-sizing:border-box;display:block;width:100%;max-width:620px;min-width:0;flex:0 0 100%;align-self:stretch;margin:3px 0;container-type:inline-size;white-space:normal;text-align:left}' +
+    '.cts .cts-table{box-sizing:border-box;display:table;width:100%;min-width:0;max-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0;margin:0;border:1px solid #d8d5ef;border-radius:8px;overflow:hidden;background:#fff;color:#26215c;font-size:12.5px;line-height:1.3;font-variant-numeric:tabular-nums}' +
+    '.cts .cts-table th,.cts .cts-table td{box-sizing:border-box;padding:4px 7px;margin:0;border:0;border-bottom:1px solid #e8e6f5;vertical-align:middle;text-align:left;white-space:normal;overflow-wrap:break-word}' +
+    '.cts .cts-table tr:last-child th,.cts .cts-table tr:last-child td{border-bottom:0}' +
+    '.cts .cts-table th{width:1%;background:#f5f4fc;color:#5f5a86;font-size:11.5px;font-weight:600}' +
+    '.cts .cts-table td{font-weight:500}.cts b{font-weight:700}' +
+    '.cts .cts-flag{color:#a52a38}.cts .cts-caution,.cts .cts-hold{color:#855600}.cts .cts-clean{color:#1f7a4d}' +
+    '.cts .cts-hold{display:block;font-weight:700;margin-top:1px}.cts .cts-votes,.cts .cts-nw{white-space:nowrap}' +
+    '@container(min-width:241px){.cts .cts-table th{white-space:nowrap}.cts .cts-table th,.cts .cts-table td{padding:4px 6px}}' +
+    '@container(max-width:240px){.cts .cts-table{font-size:11.5px}.cts .cts-table th{width:66px;min-width:60px;font-size:10.5px}.cts .cts-table th,.cts .cts-table td{padding:3px 5px}}' +
+    '@container(max-width:140px){.cts .cts-table,.cts .cts-table tbody{display:block}.cts .cts-table tr{display:block;padding:3px 4px;border-bottom:1px solid #e8e6f5}.cts .cts-table tr:last-child{border-bottom:0}.cts .cts-table th,.cts .cts-table td{display:block;width:auto;padding:1px 0;border:0;background:none}.cts .cts-votes{white-space:normal}}' +
+    '[hidden].cts-source{display:none!important}';
+  return {render:render,css:css};
+})();
+
+function tileGradeSummary(it){
+  if (it.kind === 'tag') return gradeExtras(it);
+  return compactTile.render(it);
+}
+(function(){
+  var st=document.createElement('style');
+  st.id='compact-tile-style';
+  st.textContent=compactTile.css;
+  document.head.appendChild(st);
+})();
 function gradeExtras(it){
   var lane = it.upgrade_lane, c = it.consensus;
   var labels = {'8_to_8.5plus':'8 → 8.5+', '8.5_to_9plus':'8.5 → 9+', '9_to_9.5plus':'9 → 9.5+ / CGC 10'};
@@ -375,7 +494,7 @@ function face(it){
     var typ = it.typeK === 'buynow' ? 'Buy it now' : 'Auction';
     return '<article class="erow' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="eph">' + photoHtml(it) + (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + '</div>' +
       '<div class="ebd"><div class="etop"><span class="enm">' + esc(name) + '</span>' + kb + '</div>' +
-      '<div class="esub"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + gradeExtras(it) + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<div class="esub"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<span class="emeth">' + esc(it.method) + '</span>' : '') + tileGradeSummary(it) + '<span>' + esc([it.site, typ].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="eprice"><b>' + bidTxt + '</b><span>' + (it.typeK === 'buynow' ? 'asking price, ' : 'current bid, ') + asof + '</span></div>' +
       (panel || '<div class="ealt">' + soldLabel + ' <b>' + altTxt + '</b>' + (function(){ var s = lastSale(it); return s.txt ? ' <span class="edate' + (s.none ? ' none' : '') + '">' + esc(s.txt) + '</span>' : ''; })() + '</div>') +
       '<span class="msug' + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
@@ -394,7 +513,7 @@ function face(it){
   return '<article class="mc' + (on ? ' kept' : '') + '" data-open="' + esc(it.id) + '"><div class="mph">' + photoHtml(it) +
     (gr ? '<span class="mgr">' + esc(gr) + '</span>' : '') + kb + (l ? '<span class="mleft ' + l.c + '">' + esc(l.t) + '</span>' : '') + '</div>' +
     '<div class="mnm">' + esc(name) + '</div>' +
-    '<div class="mln"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + gradeExtras(it) +
+    '<div class="mln"><span class="mbadge' + (it.provisional ? ' partial-score' : '') + (hasProof(it) ? ' proof-badge' : '') + (!it.provisional && (it.score >= 920 || it.tagGrade >= 9) ? ' g' : '') + '">' + badge + '</span><span class="msub">' + [it.site, ends].filter(Boolean).map(esc).join(' · ') + '</span></div>' + (it.score != null || isCx(it) || it.kind === 'tag' ? '<div class="emeth">' + esc(it.method) + '</div>' : '') + tileGradeSummary(it) +
     '<div class="mnums"><div><span class="mcap">' + (it.typeK === 'buynow' ? 'ASKING PRICE' : 'CURRENT BID') + '</span><b>' + bidTxt + '</b></div>' +
       (panel ? '' : '<div class="r"><span class="mcap">' + soldLabel.toUpperCase() + '</span><b>' + altTxt + '</b></div>') + '</div>' + panel +
     '<span class="msug' + (panel ? ' tag-suggestion' : '') + (over ? ' over' : '') + '">Suggested max ' + maxTxt + '</span>' +
