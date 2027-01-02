@@ -112,7 +112,7 @@ function build(D, lots, G){
       score:l ? (l.g ? l.g.score : l.ng ? null : l.harsh) : (c.score || null), reads:l && !l.g && !l.ng ? l.reads : [], blind:l && !l.g && !l.ng ? l.blind : null, scoreKind:l ? gk(l) : 'tag', g:l ? l.g || null : null, ng:l ? l.ng || null : null, harsh:l ? l.harsh : null,
       alt:alt, altLine:altLine, altDate:l ? l.sale_date : null, nSales:l ? l.n_sales : null, altNote:l ? l.alt_note : '',
       bid:c.price || (l ? l.bid : null), bids:l ? l.bids : (/(\d+) bids?/.exec(c.priceHead) || [])[1], priceHead:c.priceHead,
-      close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, hist:c.hist, page:c.page,
+      close:c.close, closeText:c.closeText, imgs:c.imgs, link:c.link, soldUrl:c.soldUrl, hist:c.hist, page:c.page,
       subs:l && l.g ? l.g.subs : c.subs, expected:c.expected, cmeas:l && l.g ? l.g.cmeas : c.cmeas, slab:c.slab, rvhead:c.rvhead, review:c.review, note:c.note, lookalike:c.lookalike, spots:c.spots || null,
       lot:lotNo || '', photoW:l ? l.photo_w : null, photoH:l ? l.photo_h : null, q:(c.q + ' ' + (lotNo || '')).toLowerCase()};
     var sg = H.sg && H.sg[c.id];
@@ -491,6 +491,17 @@ function face(it){
   var ends = endTxt(it.close);
   var fl = flags(it).map(function(x){ return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; }).join('');
   var kb = '<button type="button" class="kstar' + (on ? ' on' : '') + '" data-keep="' + esc(it.id) + '" aria-pressed="' + on + '" aria-label="Must bid" title="Must bid">' + STAR + '</button>';
+  if (it.kind === 'site' && (it.section === 'main' || it.section === 'review') && window.optionBTile) {
+    var option = window.optionBTile({
+      id:it.id, title:name, thumb:it.imgs[0] && it.imgs[0].src,
+      meta:[it.site, it.typeK === 'buynow' ? 'Buy it now' : 'Auction', it.section === 'review' ? 'HOLD' : 'PASS', l && l.t].filter(Boolean).join(' · '),
+      ask:bidTxt, max:it.maxBid != null ? amount(it, it.maxBid) : '—',
+      price:it.alt ? altTxt : '', count:it.alt && it.soldUrl ? 1 : null,
+      soldUrl:it.alt ? it.soldUrl : '', listingUrl:it.link && it.link.href,
+      proofAttrs:'data-how="' + esc(it.id) + '"', hold:it.section === 'review', watch:kb
+    });
+    if (option) return '<article class="ob-phone" data-open="' + esc(it.id) + '">' + option + '</article>';
+  }
   var lotA = it.link && it.link.href ? '<a href="' + esc(it.link.href) + '" target="_blank" rel="noopener">' + (it.lot ? 'Lot ' + esc(it.lot) : esc(it.site || '') + ' lot') + ' ↗</a>' : '';
   var links = '<span class="mlinks"><a href="' + esc(altQuery(it)) + '" target="_blank" rel="noopener">Alt sold ↗</a>' + lotA + '</span>';
   var asof = bidDate(it);

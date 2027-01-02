@@ -487,7 +487,8 @@ dialog::backdrop{background:rgba(38,33,92,.35)}
 .ebnote{grid-column:1/-1;font-size:12px;color:var(--ink2);text-align:right;margin-top:-2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<style>.mbadge.partial-score{white-space:normal;flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}</style></head>
+<style>.mbadge.partial-score{white-space:normal;flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}</style><link rel="stylesheet" href="../option-b.css">
+</head>
 <body>
 <header class="top" id="top">
   <div class="trow">
@@ -566,6 +567,16 @@ function cardFrom(a, page, doc){
   var link = $('.links a.btn', a);
   var hb = $('.btn-history', a), hist = null;
   if (hb && doc) { var p = doc.getElementById('panel-' + hb.getAttribute('data-panel')); if (p) { var c = p.querySelector('.hist-sheet') || p; c = c.cloneNode(true); $$('.hist-bar,script', c).forEach(function(x){ x.remove(); }); $$('a', c).forEach(function(x){ x.setAttribute('target','_blank'); x.setAttribute('rel','noopener'); x.setAttribute('href', abs(x.getAttribute('href'))); }); hist = c.innerHTML; } }
+  var soldUrl = '';
+  var verified = /Alt last sold\s+(\$[\d,.]+)/i.exec(txt($('.pricebox', a)));
+  if (verified && p) {
+    var sale = $$('.sale', p).find(function(row){
+      var link = $('.sopen', row);
+      return txt($('.sprice', row)) === verified[1] && link &&
+        /^https:\/\/alt\.xyz\/itm\/[a-f0-9-]+\/sold(?:[?#]|$)/i.test(link.getAttribute('href'));
+    });
+    if (sale) soldUrl = $('.sopen', sale).getAttribute('href');
+  }
   var rv = $('.rvlist', a), review = [];
   if (rv) {
     $$('li, .rv-unc, .rv-ok, .rv-no, .rv-miss', rv).forEach(function(x){
@@ -583,7 +594,7 @@ function cardFrom(a, page, doc){
     eraLabel:txt($('.badge', a)), grade:(d.grade || '').replace(/-/g, ' '), lane:d.lane || '', seen:d.seen ? new Date(d.seen) : null, close:d.close ? new Date(d.close) : null,
     price:parseFloat(d.price) || 0, score:parseFloat(d.score) || 0, ratio:parseFloat(d.ratio) || 0,
     lot:(chips.filter(function(c){ return /lot /i.test(c); })[0] || ''),
-    imgs:imgs, link:link ? {href:link.getAttribute('href'), text:txt(link)} : null, hist:hist,
+    imgs:imgs, soldUrl:soldUrl, link:link ? {href:link.getAttribute('href'), text:txt(link)} : null, hist:hist,
     priceHead:pb ? txt($('b', pb)) : '', priceSub:pb ? txt($('span', pb)) : '', priceChecked:pb ? !/unchecked/.test(pb.className) : false,
     closeText:closeText, expected:txt($('.expected', a)).replace(/^Expected regrade:\s*/, ''), cmeas:txt($('.cmeas', a)),
     slab:txt($('.row:not(.grid2)', a)).replace(/^Slab now:\s*/, ''), subs:txt($('.subs', a)), rvhead:rv ? (function(x){ if (!x) return ''; var sp = $('span', x), t = txt(x); return sp ? t.slice(0, t.length - txt(sp).length).trim() + ' · ' + txt(sp) : t; })($('.rvhead', rv)) : '', review:review,
@@ -1013,6 +1024,7 @@ S.tab = t0 === 'cards' || t0 === 'review' ? 'hunt' : ['hunt', 'short', 'pipeline
 resume().then(function(){ return load(false); }).then(function(){ var p = decodeURIComponent(location.hash.slice(1)).split('/'); if (p[1]) { history.replaceState(null, '', '#' + S.tab); var oid = p.slice(1).join('/'); if (HUNT.has(oid)) HUNT.openItem(oid, true); else openCard(oid, true); } });
 })();
 </script>
+<script src="../option-b.js"></script>
 <script src="hunt.js"></script>
 </body>
 </html>
