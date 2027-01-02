@@ -1,4 +1,16 @@
 ﻿window.optionBGrades = {
+  "c-gighhherlm": {
+    "score": "939.5",
+    "guess": "9",
+    "confidence": "MED",
+    "partial": false,
+    "center": "52/48",
+    "slab": "PSA 8",
+    "corner": "2 areas",
+    "edge": "2 areas",
+    "surf": "Check",
+    "note": "Back corner nicks and bottom-edge break; filament hides part of back left edge in Alt photo."
+  },
   "c-cb7b0341": {
     "score": "951.2",
     "guess": "9",
